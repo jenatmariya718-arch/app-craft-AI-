@@ -33,6 +33,10 @@ const COLOR_THEMES = [
   { name: 'Purple Luxe', bg: 'from-purple-600 to-purple-900', text: 'text-purple-600', hoverBg: 'hover:bg-purple-700', activeBg: 'bg-purple-600', badgeBg: 'bg-purple-50 border-purple-100 text-purple-700' },
   { name: 'Teal Ocean', bg: 'from-teal-500 to-teal-800', text: 'text-teal-600', hoverBg: 'hover:bg-teal-600', activeBg: 'bg-teal-500', badgeBg: 'bg-teal-50 border-teal-100 text-teal-700' },
   { name: 'Orange Zest', bg: 'from-orange-500 to-orange-700', text: 'text-orange-600', hoverBg: 'hover:bg-orange-600', activeBg: 'bg-orange-500', badgeBg: 'bg-orange-50 border-orange-100 text-orange-700' },
+  { name: 'Cobalt Pulse', bg: 'from-cyan-500 to-blue-700', text: 'text-blue-600', hoverBg: 'hover:bg-blue-700', activeBg: 'bg-blue-600', badgeBg: 'bg-blue-50 border-blue-100 text-blue-700' },
+  { name: 'Berry Pop', bg: 'from-fuchsia-500 to-pink-700', text: 'text-fuchsia-600', hoverBg: 'hover:bg-fuchsia-700', activeBg: 'bg-fuchsia-600', badgeBg: 'bg-fuchsia-50 border-fuchsia-100 text-fuchsia-700' },
+  { name: 'Citrus Leaf', bg: 'from-lime-500 to-green-700', text: 'text-green-600', hoverBg: 'hover:bg-green-700', activeBg: 'bg-green-600', badgeBg: 'bg-green-50 border-green-100 text-green-700' },
+  { name: 'Ocean Mist', bg: 'from-sky-400 to-cyan-700', text: 'text-cyan-600', hoverBg: 'hover:bg-cyan-700', activeBg: 'bg-cyan-600', badgeBg: 'bg-cyan-50 border-cyan-100 text-cyan-700' },
 ];
 
 // Comprehensive shop configuration for 15+ business types
@@ -678,7 +682,7 @@ export default function WebsiteBuilder({
               )}
 
               {/* Store Header navbar */}
-              <nav className="bg-white border-b border-slate-100 px-6 py-3.5 flex items-center justify-between">
+              <nav className="bg-white border-b border-slate-100 px-6 py-3.5 flex items-center justify-between animate-slide-down">
                 <span className={`text-base font-extrabold tracking-tight ${selectedTheme.text}`}>{storeName}</span>
                 <div className="flex items-center space-x-4 text-xs font-semibold text-slate-655">
                   <span className="hover:text-slate-900 cursor-pointer">Shop</span>
@@ -691,18 +695,18 @@ export default function WebsiteBuilder({
               </nav>
 
               {/* Hero Section Banner */}
-              <div className={`bg-gradient-to-br ${selectedTheme.bg} px-6 py-10 md:py-14 text-white text-center`}>
+              <div className={`bg-gradient-to-br ${selectedTheme.bg} px-6 py-10 md:py-14 text-white text-center animate-gradient-shift`}>
                 <div className="space-y-3.5 max-w-2xl mx-auto">
-                  <h2 className="text-xl md:text-2xl font-black leading-tight tracking-tight">{heroTitle}</h2>
-                  <p className="text-[11px] text-white/80 leading-relaxed font-medium">{heroSubtitle}</p>
-                  <button className="bg-white hover:bg-slate-100 text-slate-900 font-bold px-4 py-2 rounded-lg text-xs shadow transition-colors">
+                  <h2 className="text-xl md:text-2xl font-black leading-tight tracking-tight animate-fade-in-up">{heroTitle}</h2>
+                  <p className="text-[11px] text-white/80 leading-relaxed font-medium animate-fade-in-up animation-delay-150">{heroSubtitle}</p>
+                  <button className="bg-white hover:bg-slate-100 text-slate-900 font-bold px-4 py-2 rounded-lg text-xs shadow transition-all hover:-translate-y-1 hover:shadow-lg animate-fade-in-up animation-delay-300">
                     Browse Inventory
                   </button>
                 </div>
               </div>
 
               {/* Customer-focused story section */}
-              <div className="px-6 py-10 bg-white border-b border-slate-100 space-y-5">
+              <div className="px-6 py-10 bg-white border-b border-slate-100 space-y-5 animate-fade-in-up animation-delay-150">
                 <div className="max-w-2xl mx-auto text-center space-y-2">
                   <span className={`text-[9px] font-bold uppercase tracking-[0.18em] ${selectedTheme.text}`}>A better way to shop</span>
                   <h3 className="text-lg font-black text-slate-900">{storyTitle}</h3>
@@ -710,7 +714,7 @@ export default function WebsiteBuilder({
                 </div>
                 <div className={`grid gap-3 ${previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'}`}>
                   {benefits.map((benefit, index) => (
-                    <div key={index} className="border-t-2 border-slate-200 pt-3 text-center">
+                    <div key={index} style={{ animationDelay: `${index * 120}ms` }} className="border-t-2 border-slate-200 pt-3 text-center animate-fade-in-up hover-lift">
                       <span className={`text-xl font-black ${selectedTheme.text}`}>0{index + 1}</span>
                       <p className="text-[10px] font-bold text-slate-700 mt-1">{benefit}</p>
                     </div>
@@ -718,10 +722,10 @@ export default function WebsiteBuilder({
                 </div>
               </div>
 
-              <div className={`px-6 py-10 bg-gradient-to-br ${selectedTheme.bg} text-white text-center space-y-2`}>
+              <div className={`px-6 py-10 bg-gradient-to-br ${selectedTheme.bg} text-white text-center space-y-2 animate-gradient-shift`}>
                 <h3 className="text-lg font-black">{ctaTitle}</h3>
                 <p className="text-[11px] text-white/80 max-w-md mx-auto">{ctaText}</p>
-                <button className="mt-2 bg-white text-slate-900 font-bold px-4 py-2 rounded-lg text-xs shadow">Visit our store</button>
+                <button className="mt-2 bg-white text-slate-900 font-bold px-4 py-2 rounded-lg text-xs shadow transition-all hover:-translate-y-1 hover:shadow-lg">Visit our store</button>
               </div>
 
               {/* Testimonials Section */}
@@ -733,7 +737,7 @@ export default function WebsiteBuilder({
                   </div>
                   <div className={`grid gap-4 ${previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                     {getTestimonials().map((t, idx) => (
-                      <div key={idx} className="bg-white border border-slate-200/60 rounded-xl p-3.5 shadow-xs">
+                      <div key={idx} style={{ animationDelay: `${idx * 150}ms` }} className="bg-white border border-slate-200/60 rounded-xl p-3.5 shadow-xs animate-fade-in-up hover-lift">
                         <div className="flex items-center space-x-0.5 text-amber-400 mb-1.5">
                           {[...Array(t.rating)].map((_, i) => (
                             <span key={i} className="text-xs">★</span>
@@ -755,7 +759,7 @@ export default function WebsiteBuilder({
                     <p className="text-[10px] text-slate-400">Drop by and visit us or get in touch</p>
                   </div>
                   <div className={`grid gap-4 ${previewDevice === 'mobile' ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                    <div className="border border-slate-200/60 rounded-xl p-3.5 space-y-2 bg-slate-50/20">
+                    <div className="border border-slate-200/60 rounded-xl p-3.5 space-y-2 bg-slate-50/20 animate-fade-in-left hover-lift">
                       <h4 className="text-xs font-bold text-slate-700 flex items-center">
                         <Clock className="h-3.5 w-3.5 mr-1 text-slate-400" /> Store Hours
                       </h4>
@@ -763,7 +767,7 @@ export default function WebsiteBuilder({
                         <div className="flex justify-between"><span>Hours:</span> <span className="font-semibold text-slate-700">{storeHours}</span></div>
                       </div>
                     </div>
-                    <div className="border border-slate-200/60 rounded-xl p-3.5 space-y-2 bg-slate-50/20">
+                    <div className="border border-slate-200/60 rounded-xl p-3.5 space-y-2 bg-slate-50/20 animate-fade-in-right hover-lift">
                       <h4 className="text-xs font-bold text-slate-700 flex items-center">
                         <Globe className="h-3.5 w-3.5 mr-1 text-slate-400" /> Contact Info
                       </h4>
@@ -824,7 +828,7 @@ export default function WebsiteBuilder({
                   <p className="text-[9.5px] text-slate-400 font-medium">Open your mobile camera to scan this code and view our live storefront on your phone!</p>
                 </div>
                 
-                <div className="inline-block p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 shadow-inner">
+                <div className="inline-block p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 shadow-inner animate-float hover-lift">
                   <img 
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(storefrontUrl)}`}
                     alt="Store QR Code" 
