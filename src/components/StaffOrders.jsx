@@ -14,15 +14,19 @@ const statusStyles = {
 export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, businessId, staffUser, ownerName, shopName, newOrderNotification, onDismissNotification, language = 'en' }) {
   const t = key => translate(language, key);
   const attendanceKey = `appcraft-${businessId}-attendance-${staffUser.email}`;
-  const [clockedIn, setClockedIn] = useState(() => Boolean(localStorage.getItem(attendanceKey)));
+  const [clockedIn, setClockedIn] = useState(false);
+  React.useEffect(() => {
+    fetch(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`)
+      .then(response => response.json())
+      .then(data => setClockedIn(Boolean(data.clockedIn)))
+      .catch(() => {});
+  }, [attendanceKey, businessId, staffUser.email]);
   const updateStatus = (order, status) => onUpdateOrder(order.id, status);
   const toggleAttendance = () => {
-    if (clockedIn) {
-      localStorage.removeItem(attendanceKey);
-    } else {
-      localStorage.setItem(attendanceKey, new Date().toISOString());
-    }
-    setClockedIn(prev => !prev);
+    const nextClockedIn = !clockedIn;
+    fetch(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clockedIn: nextClockedIn })
+    }).then(response => response.ok && setClockedIn(nextClockedIn)).catch(() => {});
   };
   const pendingOrders = orders.filter(order => order.status !== 'completed').length;
   const completedOrders = orders.filter(order => order.status === 'completed').length;

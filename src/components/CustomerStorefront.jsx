@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 export default function CustomerStorefront({ 
+  businessId,
   products, 
   storeName, 
   onPlaceOrder, 
@@ -45,21 +46,6 @@ export default function CustomerStorefront({
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [lastPlacedOrderId, setLastPlacedOrderId] = useState('');
-  const customerStoreKey = `appcraft-customer-session-${storeName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-  const customerAccountsKey = `${customerStoreKey}-accounts`;
-
-  useEffect(() => {
-    try {
-      const savedUser = JSON.parse(localStorage.getItem(customerStoreKey) || 'null');
-      if (savedUser) {
-        setCurrentUser(savedUser);
-        setIsLoggedIn(true);
-      }
-    } catch {
-      localStorage.removeItem(customerStoreKey);
-    }
-  }, [customerStoreKey]);
-
   // Extract unique categories
   const categories = ['All', ...new Set(products.map(p => p.category))];
 
@@ -70,36 +56,21 @@ export default function CustomerStorefront({
     return matchesSearch && matchesCategory;
   });
 
-  const handleAuth = (e) => {
+  const handleAuth = async (e) => {
     e.preventDefault();
     setAuthError('');
     const normalizedEmail = email.trim().toLowerCase();
-    let accounts;
-    try {
-      accounts = JSON.parse(localStorage.getItem(customerAccountsKey) || '[]');
-    } catch {
-      accounts = [];
+    if (authMode === 'register' && (!name.trim() || !normalizedEmail || !password)) {
+      setAuthError('Enter your name, email, and password.');
+      return;
     }
-    let account;
-    if (authMode === 'login') {
-      account = accounts.find(item => item.email.toLowerCase() === normalizedEmail && item.password === password);
-      if (!account) {
-        setAuthError('Email or password is incorrect.');
-        return;
-      }
-    } else {
-      if (!name.trim() || !normalizedEmail || !password) {
-        setAuthError('Enter your name, email, and password.');
-        return;
-      }
-      if (accounts.some(item => item.email.toLowerCase() === normalizedEmail)) {
-        setAuthError('An account with this email already exists.');
-        return;
-      }
-      account = { name: name.trim(), email: normalizedEmail, password };
-      localStorage.setItem(customerAccountsKey, JSON.stringify([...accounts, account]));
-    }
-    localStorage.setItem(customerStoreKey, JSON.stringify(account));
+    const response = await fetch(`/api/stores/${businessId}/customers/auth`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: normalizedEmail, password, name, phone, mode: authMode })
+    });
+    const data = await response.json();
+    if (!response.ok) { setAuthError(data.error || 'Email or password is incorrect.'); return; }
+    const account = data.customer;
     setCurrentUser(account);
     setIsLoggedIn(true);
     setAuthMode(null);
@@ -238,7 +209,6 @@ export default function CustomerStorefront({
                   onClick={() => {
                     setIsLoggedIn(false);
                     setCurrentUser(null);
-                    localStorage.removeItem(customerStoreKey);
                   }}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition-colors"
                   title="Logout"

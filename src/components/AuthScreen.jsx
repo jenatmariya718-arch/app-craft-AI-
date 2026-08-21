@@ -2,35 +2,20 @@ import React, { useState } from 'react';
 import { KeyRound, LogIn, Sparkles, UserPlus } from 'lucide-react';
 import { translate } from '../i18n';
 
-const DEMO_ACCOUNTS = [
-  { email: 'owner@appcraft.local', password: 'owner123', name: 'Business Owner', role: 'owner', businessId: 'demo-business' },
-  { email: 'staff@appcraft.local', password: 'staff123', name: 'Counter Staff', role: 'staff', businessId: 'demo-business' }
-];
-
-const readAccounts = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem('appcraft-accounts') || 'null');
-    return saved?.length ? saved : DEMO_ACCOUNTS;
-  } catch {
-    return DEMO_ACCOUNTS;
-  }
-};
-
 export default function AuthScreen({ onAuthenticated, language = 'en', onLanguageChange }) {
   const t = key => translate(language, key);
   const [mode, setMode] = useState('login');
-  const [email, setEmail] = useState(() => localStorage.getItem('appcraft-remembered-email') || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
-  const [rememberEmail, setRememberEmail] = useState(() => Boolean(localStorage.getItem('appcraft-remembered-email')));
+  const [rememberEmail, setRememberEmail] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setError('');
     const normalizedEmail = email.trim().toLowerCase();
-    const accounts = readAccounts();
 
     if (mode === 'forgot') {
       if (!normalizedEmail || !newPassword) {
@@ -41,15 +26,9 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
         setError('Your new password must be at least 6 characters.');
         return;
       }
-      const accountIndex = accounts.findIndex(account => account.email.toLowerCase() === normalizedEmail);
-      if (accountIndex === -1) {
-        setError('No AppCraft account was found for this email.');
-        return;
-      }
-      const updatedAccounts = accounts.map((account, index) => (
-        index === accountIndex ? { ...account, password: newPassword } : account
-      ));
-      localStorage.setItem('appcraft-accounts', JSON.stringify(updatedAccounts));
+      const response = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password: newPassword }) });
+      const data = await response.json();
+      if (!response.ok) { setError(data.error || 'Password could not be updated.'); return; }
       setPassword('');
       setNewPassword('');
       setMode('login');
@@ -62,27 +41,17 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
         setError('Enter your name, email, and password.');
         return;
       }
-      if (accounts.some(account => account.email.toLowerCase() === normalizedEmail)) {
-        setError('An account with this email already exists.');
-        return;
-      }
-      const account = { email: normalizedEmail, password, name: name.trim(), role: 'owner', businessId: `business-${normalizedEmail}` };
-      localStorage.setItem('appcraft-accounts', JSON.stringify([...accounts, account]));
-      onAuthenticated(account);
+      const response = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password, name: name.trim() }) });
+      const data = await response.json();
+      if (!response.ok) { setError(data.error || 'The account could not be created.'); return; }
+      onAuthenticated(data.account);
       return;
     }
 
-    const account = accounts.find(item => item.email.toLowerCase() === normalizedEmail && item.password === password);
-    if (!account) {
-      setError('Email or password is incorrect.');
-      return;
-    }
-    if (rememberEmail) {
-      localStorage.setItem('appcraft-remembered-email', normalizedEmail);
-    } else {
-      localStorage.removeItem('appcraft-remembered-email');
-    }
-    onAuthenticated(account);
+    const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || 'Email or password is incorrect.'); return; }
+    onAuthenticated(data.account);
   };
 
   return (

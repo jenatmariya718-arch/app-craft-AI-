@@ -5,22 +5,20 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const OpenAI = require('openai');
 const { toFile } = require('openai/uploads');
+const {
+	database,
+	createPasswordHash,
+	ensureStore,
+	readStore,
+	verifyPassword,
+	databasePath
+} = require('./db');
 
 const app = express();
 const port = process.env.PORT || 8787;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
-
-const databasePath = path.join(__dirname, 'data.json');
-const readDatabase = () => {
-	try {
-		return JSON.parse(fs.readFileSync(databasePath, 'utf8'));
-	} catch {
-		return { stores: {} };
-	}
-};
-const writeDatabase = database => fs.writeFileSync(databasePath, JSON.stringify(database, null, 2));
 
 const client = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 const sarvamApiKey = process.env.SARVAM_API_KEY || '';
@@ -62,12 +60,11 @@ const languagePrompt = language => language === 'ta'
 	: 'Reply only in natural English. Do not include Tamil translation or Tamil headings.';
 
 app.get('/api/health', (_request, response) => {
-	response.json({ ok: true, configured: Boolean(client || sarvamApiKey) });
+	response.json({ ok: true, configured: Boolean(client || sarvamApiKey), database: databasePath });
 });
 
 app.get('/api/stores/:businessId', (request, response) => {
-	const database = readDatabase();
-	const store = database.stores[request.params.businessId];
+	const store = readStore(request.params.businessId);
 	if (!store) {
 		response.status(404).json({ error: 'Store not found.' });
 		return;
@@ -81,16 +78,19 @@ app.put('/api/stores/:businessId', (request, response) => {
 		response.status(400).json({ error: 'Store name and products are required.' });
 		return;
 	}
-	const database = readDatabase();
-	const existingStore = database.stores[request.params.businessId] || { orders: [] };
-	database.stores[request.params.businessId] = { products, shopName, ownerName: ownerName || '', website: website || existingStore.website || null, orders: existingStore.orders || [] };
-	writeDatabase(database);
-	response.json({ store: database.stores[request.params.businessId] });
+	const businessId = request.params.businessId;
+	ensureStore(businessId, shopName, ownerName || '');
+	database.prepare('UPDATE stores SET shop_name = ?, owner_name = ?, website_json = COALESCE(?, website_json) WHERE business_id = ?').run(shopName, ownerName || '', website ? JSON.stringify(website) : null, businessId);
+	database.prepare('DELETE FROM products WHERE business_id = ?').run(businessId);
+	const insertProduct = database.prepare('INSERT INTO products (id, business_id, name, category, price, stock) VALUES (?, ?, ?, ?, ?, ?)');
+	const saveProducts = database.transaction(items => items.forEach(product => insertProduct.run(product.id, businessId, product.name || 'Unnamed product', product.category || 'Other', Number(product.price) || 0, Number(product.stock) || 0)));
+	saveProducts(products);
+	response.json({ store: readStore(businessId) });
 });
 
 app.post('/api/stores/:businessId/orders', (request, response) => {
-	const database = readDatabase();
-	const store = database.stores[request.params.businessId];
+	const businessId = request.params.businessId;
+	const store = readStore(businessId);
 	if (!store) {
 		response.status(404).json({ error: 'Store not found.' });
 		return;
@@ -100,14 +100,13 @@ app.post('/api/stores/:businessId/orders', (request, response) => {
 		response.status(400).json({ error: 'A valid customer order is required.' });
 		return;
 	}
-	store.orders = [order, ...(store.orders || [])];
-	writeDatabase(database);
+	database.prepare('INSERT INTO orders (id, business_id, customer_name, customer_phone, total_amount, timestamp, payment_method, status, items_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, businessId, order.customerName, order.customerPhone || '', Number(order.totalAmount) || 0, new Date(order.timestamp || Date.now()).toISOString(), order.paymentMethod || 'cash', order.status || 'pending', JSON.stringify(order.items));
 	response.status(201).json({ order });
 });
 
 app.patch('/api/stores/:businessId/orders/:orderId', (request, response) => {
-	const database = readDatabase();
-	const store = database.stores[request.params.businessId];
+	const businessId = request.params.businessId;
+	const store = readStore(businessId);
 	if (!store) {
 		response.status(404).json({ error: 'Store not found.' });
 		return;
@@ -117,9 +116,115 @@ app.patch('/api/stores/:businessId/orders/:orderId', (request, response) => {
 		response.status(400).json({ error: 'A valid order status is required.' });
 		return;
 	}
+	database.prepare('UPDATE orders SET status = ? WHERE business_id = ? AND id = ?').run(request.body.status, businessId, request.params.orderId);
 	order.status = request.body.status;
-	writeDatabase(database);
 	response.json({ order });
+});
+
+app.post('/api/auth/register', (request, response) => {
+	const { email, password, name } = request.body || {};
+	const normalizedEmail = String(email || '').trim().toLowerCase();
+	if (!name?.trim() || !normalizedEmail || String(password || '').length < 6) {
+		response.status(400).json({ error: 'Name, email, and a password of at least 6 characters are required.' });
+		return;
+	}
+	const businessId = `business-${normalizedEmail}`;
+	try {
+		database.prepare('INSERT INTO accounts (email, password_hash, name, role, business_id) VALUES (?, ?, ?, ?, ?)').run(normalizedEmail, createPasswordHash(password), name.trim(), 'owner', businessId);
+		ensureStore(businessId, 'Daily Harvest Grocery', name.trim());
+		response.status(201).json({ account: { email: normalizedEmail, name: name.trim(), role: 'owner', businessId } });
+	} catch (error) {
+		if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') response.status(409).json({ error: 'An account with this email already exists.' });
+		else response.status(500).json({ error: 'The account could not be created.' });
+	}
+});
+
+app.post('/api/auth/login', (request, response) => {
+	const email = String(request.body?.email || '').trim().toLowerCase();
+	const account = database.prepare(`SELECT accounts.email, accounts.password_hash, accounts.name, accounts.role,
+		accounts.business_id AS businessId, stores.owner_name AS ownerName, stores.shop_name AS shopName
+		FROM accounts LEFT JOIN stores ON stores.business_id = accounts.business_id
+		WHERE accounts.email = ?`).get(email);
+	if (!account || !verifyPassword(String(request.body?.password || ''), account.password_hash)) {
+		response.status(401).json({ error: 'Email or password is incorrect.' });
+		return;
+	}
+	delete account.password_hash;
+	response.json({ account });
+});
+
+app.post('/api/auth/reset-password', (request, response) => {
+	const email = String(request.body?.email || '').trim().toLowerCase();
+	const password = String(request.body?.password || '');
+	if (password.length < 6) {
+		response.status(400).json({ error: 'Your new password must be at least 6 characters.' });
+		return;
+	}
+	const result = database.prepare('UPDATE accounts SET password_hash = ? WHERE email = ?').run(createPasswordHash(password), email);
+	if (!result.changes) response.status(404).json({ error: 'No AppCraft account was found for this email.' });
+	else response.json({ ok: true });
+});
+
+app.get('/api/stores/:businessId/staff', (request, response) => {
+	const staff = database.prepare("SELECT email, name, role, business_id AS businessId FROM accounts WHERE business_id = ? AND role = 'staff' ORDER BY name").all(request.params.businessId);
+	response.json({ staff });
+});
+
+app.post('/api/stores/:businessId/staff', (request, response) => {
+	const { email, password, name } = request.body || {};
+	const normalizedEmail = String(email || '').trim().toLowerCase();
+	if (!name?.trim() || !normalizedEmail || String(password || '').length < 6) {
+		response.status(400).json({ error: 'Name, email, and a password of at least 6 characters are required.' });
+		return;
+	}
+	try {
+		database.prepare("INSERT INTO accounts (email, password_hash, name, role, business_id) VALUES (?, ?, ?, 'staff', ?)").run(normalizedEmail, createPasswordHash(password), name.trim(), request.params.businessId);
+		response.status(201).json({ account: { email: normalizedEmail, name: name.trim(), role: 'staff', businessId: request.params.businessId } });
+	} catch (error) {
+		if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') response.status(409).json({ error: 'An account with this email already exists.' });
+		else response.status(500).json({ error: 'The staff account could not be created.' });
+	}
+});
+
+app.delete('/api/stores/:businessId/staff/:email', (request, response) => {
+	database.prepare("DELETE FROM accounts WHERE business_id = ? AND role = 'staff' AND email = ?").run(request.params.businessId, request.params.email);
+	response.status(204).end();
+});
+
+app.post('/api/stores/:businessId/customers/auth', (request, response) => {
+	const businessId = request.params.businessId;
+	const { email, password, name, phone, mode } = request.body || {};
+	const normalizedEmail = String(email || '').trim().toLowerCase();
+	if (!normalizedEmail || !password || (mode === 'register' && !name?.trim())) {
+		response.status(400).json({ error: 'Name, email, and password are required.' });
+		return;
+	}
+	if (mode === 'register') {
+		try {
+			database.prepare('INSERT INTO customers (business_id, email, password_hash, name, phone) VALUES (?, ?, ?, ?, ?)').run(businessId, normalizedEmail, createPasswordHash(password), name.trim(), phone || '');
+		} catch (error) {
+			if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') response.status(409).json({ error: 'An account with this email already exists.' });
+			else response.status(500).json({ error: 'The customer account could not be created.' });
+			return;
+		}
+	}
+	const customer = database.prepare('SELECT email, name, phone FROM customers WHERE business_id = ? AND email = ?').get(businessId, normalizedEmail);
+	if (!customer || !verifyPassword(password, database.prepare('SELECT password_hash FROM customers WHERE business_id = ? AND email = ?').get(businessId, normalizedEmail).password_hash)) {
+		response.status(401).json({ error: 'Email or password is incorrect.' });
+		return;
+	}
+	response.json({ customer });
+});
+
+app.get('/api/stores/:businessId/attendance/:email', (request, response) => {
+	const record = database.prepare('SELECT clocked_in_at AS clockedInAt FROM attendance WHERE business_id = ? AND staff_email = ?').get(request.params.businessId, request.params.email);
+	response.json({ clockedIn: Boolean(record?.clockedInAt), clockedInAt: record?.clockedInAt || null });
+});
+
+app.put('/api/stores/:businessId/attendance/:email', (request, response) => {
+	const clockedInAt = request.body?.clockedIn ? new Date().toISOString() : null;
+	database.prepare('INSERT INTO attendance (business_id, staff_email, clocked_in_at) VALUES (?, ?, ?) ON CONFLICT(business_id, staff_email) DO UPDATE SET clocked_in_at = excluded.clocked_in_at').run(request.params.businessId, request.params.email, clockedInAt);
+	response.json({ clockedIn: Boolean(clockedInAt), clockedInAt });
 });
 
 app.post('/api/scan-menu', async (request, response) => {

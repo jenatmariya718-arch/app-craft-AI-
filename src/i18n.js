@@ -40,4 +40,4 @@ const translations = {
 
 export const translate = (language, key) => translations[language]?.[key] || translations.en[key] || key;
 
-export const getLanguage = () => localStorage.getItem('appcraft-language') === 'ta' ? 'ta' : 'en';
+export const getLanguage = () => 'en';

@@ -36,23 +36,6 @@ const INITIAL_PRODUCTS = [
 
 const INITIAL_ORDERS = [];
 
-const readStoredProducts = (storageKey) => {
-  try {
-    const storedProducts = localStorage.getItem(`${storageKey}-products`);
-    return storedProducts ? JSON.parse(storedProducts) : INITIAL_PRODUCTS;
-  } catch {
-    return INITIAL_PRODUCTS;
-  }
-};
-
-const readStoredJson = (storageKey, fallback) => {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey) || 'null') || fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 const getBusinessAnalytics = orders => {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -98,27 +81,19 @@ export default function App() {
   const publicBusinessId = window.location.pathname.match(/^\/store\/([^/]+)\/?$/)?.[1] || null;
   const [publicStore, setPublicStore] = useState(null);
   const [publicStoreError, setPublicStoreError] = useState('');
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const session = JSON.parse(localStorage.getItem('appcraft-session') || 'null');
-      return session?.role === 'owner' || session?.role === 'staff' ? session : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(null);
   const role = currentUser?.role || null;
   const businessId = currentUser?.businessId || (currentUser ? `business-${currentUser.email}` : 'anonymous');
-  const storageKey = `appcraft-${businessId}`;
-  const [products, setProducts] = useState(() => readStoredProducts(storageKey));
-  const [orders, setOrders] = useState(() => readStoredJson(`${storageKey}-orders`, INITIAL_ORDERS));
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState(INITIAL_ORDERS);
   const previousOrderIdsRef = useRef(null);
   const [newOrderNotification, setNewOrderNotification] = useState(null);
   const [backendAvailable, setBackendAvailable] = useState(true);
   const [hasGeneratedApp, setHasGeneratedApp] = useState(true);
-  const [hasGeneratedWebsite, setHasGeneratedWebsite] = useState(() => localStorage.getItem(`${storageKey}-website-active`) === 'true');
-  const [generatedWebsiteName, setGeneratedWebsiteName] = useState(() => localStorage.getItem(`${storageKey}-website-name`) || '');
-  const [websiteType, setWebsiteType] = useState(() => localStorage.getItem(`${storageKey}-website-type`) || 'grocery');
-  const [websiteConfig, setWebsiteConfig] = useState(() => readStoredJson(`${storageKey}-website-config`, null));
+  const [hasGeneratedWebsite, setHasGeneratedWebsite] = useState(false);
+  const [generatedWebsiteName, setGeneratedWebsiteName] = useState('');
+  const [websiteType, setWebsiteType] = useState('grocery');
+  const [websiteConfig, setWebsiteConfig] = useState(null);
   const [staffAccounts, setStaffAccounts] = useState([]);
 
   // Map shop type -> default display name for header
@@ -157,20 +132,7 @@ export default function App() {
   });
 
   useEffect(() => {
-    const storedOrders = readStoredJson(`${storageKey}-orders`, INITIAL_ORDERS);
-    const completedOrders = storedOrders.filter(order => order.status === 'completed');
-    setProducts(readStoredProducts(storageKey));
-    setOrders(storedOrders);
     setHasGeneratedApp(true);
-    setHasGeneratedWebsite(localStorage.getItem(`${storageKey}-website-active`) === 'true');
-    setGeneratedWebsiteName(localStorage.getItem(`${storageKey}-website-name`) || '');
-    setWebsiteType(localStorage.getItem(`${storageKey}-website-type`) || 'grocery');
-    setStats({
-      revenue: completedOrders.reduce((total, order) => total + (order.totalAmount || 0), 0),
-      ordersCount: storedOrders.length,
-      productsCount: readStoredProducts(storageKey).length,
-      customersCount: new Set(storedOrders.map(order => order.customerName)).size
-    });
     setWebsiteFeatures({
       promoBanner: false,
       testimonials: false,
@@ -178,14 +140,11 @@ export default function App() {
       businessHours: false,
       liveChat: false
     });
-    let accounts;
-    try {
-      accounts = JSON.parse(localStorage.getItem('appcraft-accounts') || '[]');
-    } catch {
-      accounts = [];
-    }
-    setStaffAccounts(accounts.filter(account => account.role === 'staff' && account.businessId === businessId));
-  }, [storageKey]);
+    fetch(`/api/stores/${businessId}/staff`)
+      .then(response => response.ok ? response.json() : { staff: [] })
+      .then(data => setStaffAccounts(data.staff || []))
+      .catch(() => setStaffAccounts([]));
+  }, [businessId]);
 
   useEffect(() => {
     if (publicBusinessId) {
@@ -203,6 +162,11 @@ export default function App() {
           if (!data?.store) return;
           setBackendAvailable(true);
           const nextOrders = data.store.orders || [];
+          setProducts(data.store.products || []);
+          setGeneratedWebsiteName(data.store.website?.storeName || data.store.shopName || '');
+          setWebsiteConfig(data.store.website || null);
+          setWebsiteType(data.store.website?.websiteType || 'grocery');
+          setHasGeneratedWebsite(Boolean(data.store.website));
           const completedOrders = nextOrders.filter(order => order.status === 'completed');
           const previousOrderIds = previousOrderIdsRef.current;
           if (previousOrderIds) {
@@ -214,7 +178,6 @@ export default function App() {
           }
           previousOrderIdsRef.current = new Set(nextOrders.map(order => order.id));
           setOrders(nextOrders);
-          localStorage.setItem(`${storageKey}-orders`, JSON.stringify(nextOrders));
           setStats(prev => ({
             ...prev,
             revenue: completedOrders.reduce((total, order) => total + (order.totalAmount || 0), 0),
@@ -228,10 +191,10 @@ export default function App() {
     syncBusinessOrders();
     const syncTimer = window.setInterval(syncBusinessOrders, 1000);
     return () => window.clearInterval(syncTimer);
-  }, [publicBusinessId, businessId, currentUser, storageKey, backendAvailable]);
+  }, [publicBusinessId, businessId, currentUser, backendAvailable]);
 
   useEffect(() => {
-    if (!currentUser || publicBusinessId || !backendAvailable) return;
+    if (!currentUser || currentUser.role !== 'owner' || publicBusinessId || !backendAvailable) return;
     fetch(`/api/stores/${businessId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -244,27 +207,8 @@ export default function App() {
     }).then(() => setBackendAvailable(true)).catch(() => setBackendAvailable(false));
   }, [currentUser, publicBusinessId, businessId, products, generatedWebsiteName, websiteType, websiteConfig, backendAvailable]);
 
-  useEffect(() => {
-    const syncOrders = (event) => {
-      if (event.key !== `${storageKey}-orders`) return;
-      const nextOrders = readStoredJson(`${storageKey}-orders`, INITIAL_ORDERS);
-      const completedOrders = nextOrders.filter(order => order.status === 'completed');
-      setOrders(nextOrders);
-      setStats(prev => ({
-        ...prev,
-        revenue: completedOrders.reduce((total, order) => total + (order.totalAmount || 0), 0),
-        ordersCount: nextOrders.length,
-        customersCount: new Set(nextOrders.map(order => order.customerName)).size
-      }));
-    };
-
-    window.addEventListener('storage', syncOrders);
-    return () => window.removeEventListener('storage', syncOrders);
-  }, [storageKey]);
-
   const handleSaveProducts = (newProducts) => {
     setProducts(newProducts);
-    localStorage.setItem(`${storageKey}-products`, JSON.stringify(newProducts));
     setStats(prev => ({
       ...prev,
       productsCount: newProducts.length
@@ -282,7 +226,6 @@ export default function App() {
 
   const handleLaunchApp = (storeName) => {
     setHasGeneratedApp(true);
-    localStorage.setItem(`${storageKey}-customer-app-active`, 'true');
     setActiveView('customer-store');
   };
 
@@ -290,20 +233,15 @@ export default function App() {
     setGeneratedWebsiteName(storeName);
     setHasGeneratedWebsite(true);
     setWebsiteType('restaurant');
-    localStorage.setItem(`${storageKey}-website-active`, 'true');
-    localStorage.setItem(`${storageKey}-website-name`, storeName);
-    localStorage.setItem(`${storageKey}-website-type`, 'restaurant');
     setActiveView('website-builder');
   };
 
-  const handlePlaceOrder = (orderData) => {
+  const handlePlaceOrder = async (orderData) => {
     const newOrder = { ...orderData, status: 'pending', paymentMethod: orderData.paymentMethod || 'cash' };
-    setOrders(prev => {
-      const nextOrders = [newOrder, ...prev];
-      localStorage.setItem(`${storageKey}-orders`, JSON.stringify(nextOrders));
-      return nextOrders;
+    const response = await fetch(`/api/stores/${businessId}/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newOrder)
     });
-    setStats(prev => ({ ...prev, ordersCount: prev.ordersCount + 1, customersCount: prev.customersCount + 1 }));
+    if (!response.ok) throw new Error('Order could not be saved.');
   };
 
   const handlePublicPlaceOrder = async (orderData) => {
@@ -328,7 +266,6 @@ export default function App() {
         }));
         return { ...order, status };
       });
-      localStorage.setItem(`${storageKey}-orders`, JSON.stringify(nextOrders));
       return nextOrders;
     });
     if (!backendAvailable) return;
@@ -341,7 +278,6 @@ export default function App() {
 
   const handleTriggerWebsite = (type, features = null) => {
     setWebsiteType(type);
-    localStorage.setItem(`${storageKey}-website-type`, type);
     if (features) {
       setWebsiteFeatures(prev => ({ ...prev, ...features }));
     } else {
@@ -354,19 +290,15 @@ export default function App() {
       });
     }
     setHasGeneratedWebsite(true);
-    localStorage.setItem(`${storageKey}-website-active`, 'true');
     setActiveView('website-builder');
   };
 
   const handleSaveWebsite = config => {
     const name = typeof config === 'string' ? config : config.storeName;
-    const nextConfig = typeof config === 'string' ? { storeName: name } : config;
+    const nextConfig = { ...(typeof config === 'string' ? { storeName: name } : config), websiteType };
     setGeneratedWebsiteName(name);
     setWebsiteConfig(nextConfig);
     setHasGeneratedWebsite(true);
-    localStorage.setItem(`${storageKey}-website-active`, 'true');
-    localStorage.setItem(`${storageKey}-website-name`, name);
-    localStorage.setItem(`${storageKey}-website-config`, JSON.stringify(nextConfig));
     return fetch(`/api/stores/${businessId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -387,58 +319,46 @@ export default function App() {
 
   const handleAuthenticated = (account) => {
     const accountWithBusiness = account.businessId ? account : { ...account, businessId: `business-${account.email}` };
-    localStorage.setItem('appcraft-session', JSON.stringify(accountWithBusiness));
     setCurrentUser(accountWithBusiness);
     setActiveView(accountWithBusiness.role === 'staff' ? 'staff-orders' : 'dashboard');
   };
 
   const handleSignOut = () => {
-    localStorage.removeItem('appcraft-session');
     setCurrentUser(null);
     setActiveView('dashboard');
   };
 
   const handleLanguageChange = nextLanguage => {
     setLanguage(nextLanguage);
-    localStorage.setItem('appcraft-language', nextLanguage);
     document.documentElement.lang = nextLanguage === 'ta' ? 'ta' : 'en';
   };
 
-  const handleCreateStaff = (staffAccount) => {
-    let accounts;
-    try {
-      accounts = JSON.parse(localStorage.getItem('appcraft-accounts') || '[]');
-    } catch {
-      accounts = [];
-    }
-    if (accounts.some(account => account.email.toLowerCase() === staffAccount.email.toLowerCase())) return false;
+  const handleCreateStaff = async (staffAccount) => {
     const accountWithBusiness = {
       ...staffAccount,
       businessId,
       ownerName: currentUser.name,
       shopName: generatedWebsiteName || SHOP_TYPE_NAMES[websiteType] || 'Daily Harvest Grocery'
     };
-    localStorage.setItem('appcraft-accounts', JSON.stringify([...accounts, accountWithBusiness]));
-    setStaffAccounts(prev => [...prev, accountWithBusiness]);
+    const response = await fetch(`/api/stores/${businessId}/staff`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(accountWithBusiness)
+    });
+    if (!response.ok) return false;
+    const data = await response.json();
+    setStaffAccounts(prev => [...prev, data.account]);
     return true;
   };
 
   const handleRemoveStaff = staffEmail => {
-    let accounts;
-    try {
-      accounts = JSON.parse(localStorage.getItem('appcraft-accounts') || '[]');
-    } catch {
-      accounts = [];
-    }
-    const nextAccounts = accounts.filter(account => account.email !== staffEmail);
-    localStorage.setItem('appcraft-accounts', JSON.stringify(nextAccounts));
+    fetch(`/api/stores/${businessId}/staff/${encodeURIComponent(staffEmail)}`, { method: 'DELETE' }).catch(() => {});
     setStaffAccounts(prev => prev.filter(account => account.email !== staffEmail));
   };
 
   if (publicBusinessId) {
     if (publicStoreError) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center text-sm text-slate-600">{publicStoreError}</div>;
     if (!publicStore) return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading store...</div>;
-    return <CustomerStorefront products={publicStore.products} storeName={publicStore.shopName} websiteConfig={publicStore.website} onPlaceOrder={handlePublicPlaceOrder} onBackToDashboard={() => { window.location.href = '/'; }} guestMode publicMode language={language} onLanguageChange={handleLanguageChange} />;
+    return <CustomerStorefront businessId={publicBusinessId} products={publicStore.products} storeName={publicStore.shopName} websiteConfig={publicStore.website} onPlaceOrder={handlePublicPlaceOrder} onBackToDashboard={() => { window.location.href = '/'; }} guestMode publicMode language={language} onLanguageChange={handleLanguageChange} />;
   }
 
   if (!currentUser) {

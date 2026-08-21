@@ -10,13 +10,21 @@ export default function StaffManagement({ onBackToDashboard, onCreateStaff, onRe
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const addStaff = (event) => {
+  const addStaff = async (event) => {
     event.preventDefault();
-    if (!name.trim() || !email.trim() || !password.trim()) return;
+    setError('');
+    if (!name.trim() || !email.trim() || !password.trim()) {
+      setError('Enter the staff name, email, and password.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Staff password must be at least 6 characters.');
+      return;
+    }
     const account = { id: Date.now(), name: name.trim(), email: email.trim().toLowerCase(), password, role: 'staff', access: 'Orders and stock' };
-    const created = onCreateStaff(account);
+    const created = await onCreateStaff(account);
     if (!created) {
-      setError('This email already has an AppCraft account.');
+      setError('This email already has an AppCraft account or the server is unavailable.');
       return;
     }
     setName('');

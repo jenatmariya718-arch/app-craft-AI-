@@ -27,4 +27,4 @@ VITE_PUBLIC_APP_URL=https://your-production-domain.example
 https://your-production-domain.example/store/<businessId>
 ```
 
-For the current test phase, business data and orders remain in `backend/data.json`. Use a persistent disk or commit-safe database storage on the hosting provider; ephemeral filesystems can lose this file during a restart.
+SQLite is the source of truth for accounts, customers, stores, products, orders, and attendance. On the first startup, the backend imports the existing `backend/data.json` into `backend/appcraft.sqlite`. Set `SQLITE_PATH` to a file on a persistent disk in production; ephemeral filesystems can lose the database during a restart. Node.js 22.5 or newer is required by the SQLite driver.
