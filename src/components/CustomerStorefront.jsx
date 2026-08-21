@@ -96,6 +96,7 @@ export default function CustomerStorefront({
           const newQty = item.quantity + amount;
           return newQty > 0 ? { ...item, quantity: newQty } : null;
         }
+        
         return item;
       }).filter(Boolean);
     });

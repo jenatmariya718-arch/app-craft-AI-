@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/store/:businessId", "destination": "/index.html" },
+    { "source": "/store/:businessId/", "destination": "/index.html" }
+  ]
+}
