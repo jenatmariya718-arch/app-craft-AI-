@@ -1,0 +1,724 @@
+{
+  "stores": {
+    "business-jenatmariya718@gmail.com": {
+      "products": [
+        {
+          "id": "ocr-5",
+          "name": "CELERY B APPLE",
+          "category": "Menu Items",
+          "price": 500,
+          "stock": 50
+        },
+        {
+          "id": "ocr-8",
+          "name": "MANGO: RASPBERRY & ORANGE",
+          "category": "Menu Items",
+          "price": 0,
+          "stock": 50
+        },
+        {
+          "id": "ocr-11",
+          "name": "PINEAPPLE aco PINEAPPLE a",
+          "category": "Menu Items",
+          "price": 0,
+          "stock": 50
+        },
+        {
+          "id": "website-product-1787283615619",
+          "name": "banana ",
+          "category": "fruits ",
+          "price": 4000,
+          "stock": 17
+        }
+      ],
+      "shopName": "my shop our taste ",
+      "ownerName": "jenat",
+      "website": {
+        "storeName": "plaza ",
+        "heroTitle": "your taste our priority",
+        "heroSubtitle": "Premium local produce and everyday essentials at your doorstep.",
+        "storyTitle": "Made for the way you shop today",
+        "storyText": "Thoughtfully selected products, friendly service, and a simple way to order whenever you need us. Discover something special and make your next visit one to remember.",
+        "ctaTitle": "Ready to discover your new favourites?",
+        "ctaText": "Explore the store, find what feels right, and let us make your day a little easier.",
+        "benefits": [
+          "Freshly selected",
+          "Fast and friendly",
+          "Made for you"
+        ],
+        "selectedTheme": {
+          "name": "Indigo Dream",
+          "bg": "from-indigo-600 to-indigo-800",
+          "text": "text-indigo-600",
+          "hoverBg": "hover:bg-indigo-700",
+          "activeBg": "bg-indigo-600",
+          "badgeBg": "bg-indigo-50 border-indigo-100 text-indigo-700"
+        },
+        "features": {
+          "promoBanner": false,
+          "testimonials": true,
+          "newsletter": false,
+          "businessHours": true,
+          "liveChat": false
+        },
+        "promoText": "🎉 Grand Opening: Use code WELCOME20 for 20% off your first order!",
+        "storeHours": "Monday - Sunday: 8:00 AM - 9:00 PM",
+        "storeAddress": "123 Market Road, Your City",
+        "storePhone": "+91 98765 43210",
+        "newsletterText": "Get new arrivals, restock alerts, and special offers in your inbox.",
+        "testimonialText": "Fresh products, quick service, and a lovely shopping experience."
+      },
+      "orders": [
+        {
+          "id": "ORD-WH2D485LE",
+          "customerName": "Vaideshwari",
+          "customerPhone": "9345024204",
+          "items": [
+            {
+              "id": "ocr-4",
+              "name": "hid 2",
+              "category": "Menu Items",
+              "price": 2,
+              "stock": 50,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 2,
+          "timestamp": "2026-08-20T17:45:17.185Z",
+          "paymentMethod": "cash",
+          "status": "completed"
+        },
+        {
+          "id": "ORD-6AOZS2377",
+          "customerName": "Yalini",
+          "customerPhone": "9360762720",
+          "items": [
+            {
+              "id": "ocr-17",
+              "name": "ள்ல Muffins $",
+              "category": "Menu Items",
+              "price": 5,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-18",
+              "name": "Rs ன்‌ ல இத்‌: Apple Turnovers $650",
+              "category": "Menu Items",
+              "price": 2,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-23",
+              "name": "en HL wax Chocolate truffle $",
+              "category": "Menu Items",
+              "price": 6,
+              "stock": 50,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 13,
+          "timestamp": "2026-08-20T17:44:05.649Z",
+          "paymentMethod": "cash",
+          "status": "pending"
+        },
+        {
+          "id": "ORD-67F185H1H",
+          "customerName": "Yamini",
+          "customerPhone": "9360762720",
+          "items": [
+            {
+              "id": "c1",
+              "name": "Vanilla Latte (Hot)",
+              "category": "Drinks",
+              "price": 4.75,
+              "stock": 999,
+              "quantity": 1
+            },
+            {
+              "id": "c2",
+              "name": "Double Chocolate Muffin",
+              "category": "Bakery",
+              "price": 3.95,
+              "stock": 24,
+              "quantity": 1
+            },
+            {
+              "id": "c3",
+              "name": "Butter Croissant",
+              "category": "Bakery",
+              "price": 3.25,
+              "stock": 30,
+              "quantity": 1
+            },
+            {
+              "id": "c4",
+              "name": "Avocado Toast with Egg",
+              "category": "Food",
+              "price": 11.5,
+              "stock": 40,
+              "quantity": 1
+            },
+            {
+              "id": "c6",
+              "name": "Acai Berry Bowl",
+              "category": "Food",
+              "price": 9.95,
+              "stock": 15,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 33.4,
+          "timestamp": "2026-08-20T06:15:13.680Z",
+          "paymentMethod": "cash",
+          "status": "cancelled"
+        },
+        {
+          "id": "ORD-18GS35KUK",
+          "customerName": "Jenat Mariya",
+          "customerPhone": "9360762720",
+          "items": [
+            {
+              "id": "c1",
+              "name": "Vanilla Latte (Hot)",
+              "category": "Drinks",
+              "price": 4.75,
+              "stock": 999,
+              "quantity": 1
+            },
+            {
+              "id": "c2",
+              "name": "Double Chocolate Muffin",
+              "category": "Bakery",
+              "price": 3.95,
+              "stock": 24,
+              "quantity": 1
+            },
+            {
+              "id": "c3",
+              "name": "Butter Croissant",
+              "category": "Bakery",
+              "price": 3.25,
+              "stock": 30,
+              "quantity": 1
+            },
+            {
+              "id": "c6",
+              "name": "Acai Berry Bowl",
+              "category": "Food",
+              "price": 9.95,
+              "stock": 15,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 21.9,
+          "timestamp": "2026-08-20T06:08:05.553Z",
+          "paymentMethod": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    "business-jenatmariya718@gmail": {
+      "products": [
+        {
+          "id": "c1",
+          "name": "Vanilla Latte (Hot)",
+          "category": "Drinks",
+          "price": 4.75,
+          "stock": 999
+        },
+        {
+          "id": "c2",
+          "name": "Double Chocolate Muffin",
+          "category": "Bakery",
+          "price": 3.95,
+          "stock": 24
+        },
+        {
+          "id": "c3",
+          "name": "Butter Croissant",
+          "category": "Bakery",
+          "price": 3.25,
+          "stock": 30
+        },
+        {
+          "id": "c4",
+          "name": "Avocado Toast with Egg",
+          "category": "Food",
+          "price": 11.5,
+          "stock": 40
+        },
+        {
+          "id": "c5",
+          "name": "Cold Brew Coffee",
+          "category": "Drinks",
+          "price": 4.25,
+          "stock": 999
+        },
+        {
+          "id": "c6",
+          "name": "Acai Berry Bowl",
+          "category": "Food",
+          "price": 9.95,
+          "stock": 15
+        }
+      ],
+      "shopName": "Aroma Coffee & Bakery",
+      "ownerName": "jenatmariya",
+      "orders": []
+    },
+    "business-angel@gmail.com": {
+      "products": [
+        {
+          "id": "ocr-2",
+          "name": "8 oa | Re",
+          "category": "Menu Items",
+          "price": 7,
+          "stock": 50
+        },
+        {
+          "id": "ocr-4",
+          "name": "hid 2",
+          "category": "Menu Items",
+          "price": 2,
+          "stock": 50
+        },
+        {
+          "id": "ocr-6",
+          "name": "ம ட்‌ வல்‌ பல்‌",
+          "category": "Menu Items",
+          "price": 7,
+          "stock": 50
+        },
+        {
+          "id": "ocr-11",
+          "name": "2 ந 7s bo 6 Sugar Buns $",
+          "category": "Menu Items",
+          "price": 5,
+          "stock": 50
+        },
+        {
+          "id": "ocr-12",
+          "name": "AN pay. Cinnamon Twists $",
+          "category": "Menu Items",
+          "price": 6,
+          "stock": 50
+        },
+        {
+          "id": "ocr-13",
+          "name": "fi ப்‌ Honey Rolls $",
+          "category": "Menu Items",
+          "price": 6.5,
+          "stock": 50
+        },
+        {
+          "id": "ocr-16",
+          "name": "ற்‌ இ Butter Rolls $",
+          "category": "Menu Items",
+          "price": 4,
+          "stock": 50
+        },
+        {
+          "id": "ocr-17",
+          "name": "ள்ல Muffins $",
+          "category": "Menu Items",
+          "price": 5,
+          "stock": 50
+        },
+        {
+          "id": "ocr-18",
+          "name": "Rs ன்‌ ல இத்‌: Apple Turnovers $650",
+          "category": "Menu Items",
+          "price": 2,
+          "stock": 50
+        },
+        {
+          "id": "ocr-23",
+          "name": "en HL wax Chocolate truffle $",
+          "category": "Menu Items",
+          "price": 6,
+          "stock": 50
+        },
+        {
+          "id": "ocr-24",
+          "name": "ந 7s p< SD Carrot Cake $",
+          "category": "Menu Items",
+          "price": 6.5,
+          "stock": 50
+        },
+        {
+          "id": "ocr-28",
+          "name": "od 2d ன Gingerbread Cookies $",
+          "category": "Menu Items",
+          "price": 3,
+          "stock": 50
+        },
+        {
+          "id": "ocr-29",
+          "name": "Sa \\ Shortbread $",
+          "category": "Menu Items",
+          "price": 4,
+          "stock": 50
+        },
+        {
+          "id": "ocr-30",
+          "name": "Ry % Peanut Butter $",
+          "category": "Menu Items",
+          "price": 3.5,
+          "stock": 50
+        }
+      ],
+      "shopName": "My Scanned Store",
+      "ownerName": "angel",
+      "orders": []
+    },
+    "business-pushpajoshva@gmail.com": {
+      "products": [
+        {
+          "id": "ocr-8",
+          "name": "BS £2 \\.Cheese Burger ~~",
+          "category": "Menu Items",
+          "price": 519,
+          "stock": 50
+        },
+        {
+          "id": "ocr-9",
+          "name": "oN. பயல்‌ NX © 2AmericonBurger",
+          "category": "Menu Items",
+          "price": 523,
+          "stock": 50
+        },
+        {
+          "id": "ocr-10",
+          "name": "ig i > Jats ட 3.Greek Burger",
+          "category": "Menu Items",
+          "price": 620,
+          "stock": 50
+        },
+        {
+          "id": "ocr-11",
+          "name": "he. © 4 MentBurger -§",
+          "category": "Menu Items",
+          "price": 18,
+          "stock": 50
+        },
+        {
+          "id": "ocr-20",
+          "name": "NES, pe ஆனு இல்‌. 1 Cheese Pizzo",
+          "category": "Menu Items",
+          "price": 519,
+          "stock": 50
+        },
+        {
+          "id": "ocr-21",
+          "name": "PA =N 2 2 2. Americon Pizza -$",
+          "category": "Menu Items",
+          "price": 23,
+          "stock": 50
+        },
+        {
+          "id": "ocr-23",
+          "name": "வ ம 4, Meat Pizza",
+          "category": "Menu Items",
+          "price": 418,
+          "stock": 50
+        }
+      ],
+      "shopName": "my shop our taste ",
+      "ownerName": "pushpamary",
+      "website": {
+        "storeName": "my shop our taste ",
+        "heroTitle": "tasty foood tasty life ",
+        "heroSubtitle": "Premium local produce and everyday essentials at your doorstep.",
+        "storyTitle": "Made for the way you shop today",
+        "storyText": "Thoughtfully selected products, friendly service, and a simple way to order whenever you need us. Discover something special and make your next visit one to remember.",
+        "ctaTitle": "Ready to discover your new favourites?",
+        "ctaText": "Explore the store, find what feels right, and let us make your day a little easier.",
+        "benefits": [
+          "Freshly selected",
+          "Fast and friendly",
+          "Made for you"
+        ],
+        "selectedTheme": {
+          "name": "Indigo Dream",
+          "bg": "from-indigo-600 to-indigo-800",
+          "text": "text-indigo-600",
+          "hoverBg": "hover:bg-indigo-700",
+          "activeBg": "bg-indigo-600",
+          "badgeBg": "bg-indigo-50 border-indigo-100 text-indigo-700"
+        },
+        "features": {
+          "promoBanner": true,
+          "testimonials": false,
+          "newsletter": false,
+          "businessHours": false,
+          "liveChat": false
+        },
+        "promoText": "🎉 Grand Opening: Use code WELCOME20 for 20% off your first order!",
+        "storeHours": "Monday - Sunday: 8:00 AM - 9:00 PM",
+        "storeAddress": "123 Market Road, Your City",
+        "storePhone": "+91 98765 43210",
+        "newsletterText": "Get new arrivals, restock alerts, and special offers in your inbox.",
+        "testimonialText": "Fresh products, quick service, and a lovely shopping experience."
+      },
+      "orders": []
+    },
+    "business-joshva@gmail.com": {
+      "products": [
+        {
+          "id": "ocr-2",
+          "name": "Plain Maggie Eggs",
+          "category": "Menu Items",
+          "price": 100,
+          "stock": 50
+        },
+        {
+          "id": "ocr-3",
+          "name": "Veg Maggie",
+          "category": "Menu Items",
+          "price": 120,
+          "stock": 50
+        },
+        {
+          "id": "ocr-4",
+          "name": "Cheesy Maggie Boiled Egg 80",
+          "category": "Menu Items",
+          "price": 120,
+          "stock": 50
+        },
+        {
+          "id": "ocr-5",
+          "name": "Chilli Maggie Omelete 100",
+          "category": "Menu Items",
+          "price": 120,
+          "stock": 50
+        },
+        {
+          "id": "ocr-6",
+          "name": "Chilli Cheese Maggie Bread Omelete 140",
+          "category": "Menu Items",
+          "price": 130,
+          "stock": 50
+        },
+        {
+          "id": "ocr-7",
+          "name": "Veg Cheese Maggie Sei ET LED",
+          "category": "Menu Items",
+          "price": 140,
+          "stock": 50
+        },
+        {
+          "id": "ocr-8",
+          "name": "Egg Maggie Cheese Omelete 160",
+          "category": "Menu Items",
+          "price": 140,
+          "stock": 50
+        },
+        {
+          "id": "ocr-9",
+          "name": "Potato Eggs",
+          "category": "Menu Items",
+          "price": 160,
+          "stock": 50
+        },
+        {
+          "id": "ocr-10",
+          "name": "Egg Potato Paneer",
+          "category": "Menu Items",
+          "price": 200,
+          "stock": 50
+        },
+        {
+          "id": "ocr-13",
+          "name": "Salted Sweet Corn [",
+          "category": "Menu Items",
+          "price": 28,
+          "stock": 50
+        },
+        {
+          "id": "ocr-14",
+          "name": "Peri Peri Sweet Corn Veg Salad 120",
+          "category": "Menu Items",
+          "price": 140,
+          "stock": 50
+        },
+        {
+          "id": "ocr-15",
+          "name": "Spicy Masala Sweet னய ow",
+          "category": "Menu Items",
+          "price": 140,
+          "stock": 50
+        },
+        {
+          "id": "ocr-17",
+          "name": "Corn Paneer Bhurji",
+          "category": "Menu Items",
+          "price": 200,
+          "stock": 50
+        },
+        {
+          "id": "ocr-18",
+          "name": "Veggie Masala Sweet Protein Egg Meal",
+          "category": "Menu Items",
+          "price": 260,
+          "stock": 50
+        },
+        {
+          "id": "ocr-19",
+          "name": "Corn ;",
+          "category": "Menu Items",
+          "price": 180,
+          "stock": 50
+        },
+        {
+          "id": "ocr-20",
+          "name": "Protein Paneer Meal",
+          "category": "Menu Items",
+          "price": 300,
+          "stock": 50
+        },
+        {
+          "id": "ocr-25",
+          "name": "TRE A\\ ow ட்‌. og ad - 1",
+          "category": "Menu Items",
+          "price": 2,
+          "stock": 50
+        }
+      ],
+      "shopName": "plaza ",
+      "ownerName": "joshva",
+      "website": {
+        "storeName": "plaza ",
+        "heroTitle": "your taste our priority",
+        "heroSubtitle": "Premium local produce and everyday essentials at your doorstep.",
+        "storyTitle": "Made for the way you shop today",
+        "storyText": "Thoughtfully selected products, friendly service, and a simple way to order whenever you need us. Discover something special and make your next visit one to remember.",
+        "ctaTitle": "Ready to discover your new favourites?",
+        "ctaText": "Explore the store, find what feels right, and let us make your day a little easier.",
+        "benefits": [
+          "Freshly selected",
+          "Fast and friendly",
+          "Made for you"
+        ],
+        "selectedTheme": {
+          "name": "Indigo Dream",
+          "bg": "from-indigo-600 to-indigo-800",
+          "text": "text-indigo-600",
+          "hoverBg": "hover:bg-indigo-700",
+          "activeBg": "bg-indigo-600",
+          "badgeBg": "bg-indigo-50 border-indigo-100 text-indigo-700"
+        },
+        "features": {
+          "promoBanner": false,
+          "testimonials": true,
+          "newsletter": false,
+          "businessHours": true,
+          "liveChat": false
+        },
+        "promoText": "🎉 Grand Opening: Use code WELCOME20 for 20% off your first order!",
+        "storeHours": "Monday - Sunday: 8:00 AM - 9:00 PM",
+        "storeAddress": "123 Market Road, Your City",
+        "storePhone": "+91 98765 43210",
+        "newsletterText": "Get new arrivals, restock alerts, and special offers in your inbox.",
+        "testimonialText": "Fresh products, quick service, and a lovely shopping experience."
+      },
+      "orders": [
+        {
+          "id": "ORD-WLKYYT9NH",
+          "customerName": "Yadhav",
+          "customerPhone": "9843025260",
+          "items": [
+            {
+              "id": "ocr-6",
+              "name": "Chilli Cheese Maggie Bread Omelete 140",
+              "category": "Menu Items",
+              "price": 130,
+              "stock": 50,
+              "quantity": 2
+            },
+            {
+              "id": "ocr-7",
+              "name": "Veg Cheese Maggie Sei ET LED",
+              "category": "Menu Items",
+              "price": 140,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-5",
+              "name": "Chilli Maggie Omelete 100",
+              "category": "Menu Items",
+              "price": 120,
+              "stock": 50,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 520,
+          "timestamp": "2026-08-21T04:04:31.825Z",
+          "paymentMethod": "cash",
+          "status": "completed"
+        },
+        {
+          "id": "ORD-73IABYE8B",
+          "customerName": "Yalini",
+          "customerPhone": "9360762720",
+          "items": [
+            {
+              "id": "ocr-17",
+              "name": "Corn Paneer Bhurji",
+              "category": "Menu Items",
+              "price": 200,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-18",
+              "name": "Veggie Masala Sweet Protein Egg Meal",
+              "category": "Menu Items",
+              "price": 260,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-15",
+              "name": "Spicy Masala Sweet னய ow",
+              "category": "Menu Items",
+              "price": 140,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-14",
+              "name": "Peri Peri Sweet Corn Veg Salad 120",
+              "category": "Menu Items",
+              "price": 140,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-19",
+              "name": "Corn ;",
+              "category": "Menu Items",
+              "price": 180,
+              "stock": 50,
+              "quantity": 1
+            },
+            {
+              "id": "ocr-25",
+              "name": "TRE A\\ ow ட்‌. og ad - 1",
+              "category": "Menu Items",
+              "price": 2,
+              "stock": 50,
+              "quantity": 1
+            }
+          ],
+          "totalAmount": 922,
+          "timestamp": "2026-08-21T04:03:21.562Z",
+          "paymentMethod": "online",
+          "status": "cancelled"
+        }
+      ]
+    }
+  }
+}
