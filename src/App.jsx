@@ -24,6 +24,7 @@ import StaffOrders from './components/StaffOrders';
 import StaffManagement from './components/StaffManagement';
 import AuthScreen from './components/AuthScreen';
 import { LANGUAGES, getLanguage, translate } from './i18n';
+import { apiUrl } from './utils/api';
 
 const INITIAL_PRODUCTS = [
   { id: '1', name: 'Fresh Organic Bananas (1 Bunch)', category: 'Fruits', price: 1.99, stock: 150 },
@@ -140,7 +141,7 @@ export default function App() {
       businessHours: false,
       liveChat: false
     });
-    fetch(`/api/stores/${businessId}/staff`)
+    fetch(apiUrl(`/api/stores/${businessId}/staff`))
       .then(response => response.ok ? response.json() : { staff: [] })
       .then(data => setStaffAccounts(data.staff || []))
       .catch(() => setStaffAccounts([]));
@@ -148,7 +149,7 @@ export default function App() {
 
   useEffect(() => {
     if (publicBusinessId) {
-      fetch(`/api/stores/${publicBusinessId}`)
+      fetch(apiUrl(`/api/stores/${publicBusinessId}`))
         .then(response => response.ok ? response.json() : Promise.reject(new Error('Store not found')))
         .then(data => setPublicStore(data.store))
         .catch(() => setPublicStoreError('This store is not available yet. Ask the owner to open the app once and generate the QR code again.'));
@@ -156,7 +157,7 @@ export default function App() {
     }
     if (!currentUser || !backendAvailable) return;
     const syncBusinessOrders = () => {
-      fetch(`/api/stores/${businessId}`)
+      fetch(apiUrl(`/api/stores/${businessId}`))
         .then(response => response.ok ? response.json() : null)
         .then(data => {
           if (!data?.store) return;
@@ -195,7 +196,7 @@ export default function App() {
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'owner' || publicBusinessId || !backendAvailable) return;
-    fetch(`/api/stores/${businessId}`, {
+    fetch(apiUrl(`/api/stores/${businessId}`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -213,7 +214,7 @@ export default function App() {
       ...prev,
       productsCount: newProducts.length
     }));
-    fetch(`/api/stores/${businessId}`, {
+    fetch(apiUrl(`/api/stores/${businessId}`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -238,14 +239,14 @@ export default function App() {
 
   const handlePlaceOrder = async (orderData) => {
     const newOrder = { ...orderData, status: 'pending', paymentMethod: orderData.paymentMethod || 'cash' };
-    const response = await fetch(`/api/stores/${businessId}/orders`, {
+    const response = await fetch(apiUrl(`/api/stores/${businessId}/orders`), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newOrder)
     });
     if (!response.ok) throw new Error('Order could not be saved.');
   };
 
   const handlePublicPlaceOrder = async (orderData) => {
-    const response = await fetch(`/api/stores/${publicBusinessId}/orders`, {
+    const response = await fetch(apiUrl(`/api/stores/${publicBusinessId}/orders`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderData)
@@ -269,7 +270,7 @@ export default function App() {
       return nextOrders;
     });
     if (!backendAvailable) return;
-    fetch(`/api/stores/${businessId}/orders/${encodeURIComponent(orderId)}`, {
+    fetch(apiUrl(`/api/stores/${businessId}/orders/${encodeURIComponent(orderId)}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -299,7 +300,7 @@ export default function App() {
     setGeneratedWebsiteName(name);
     setWebsiteConfig(nextConfig);
     setHasGeneratedWebsite(true);
-    return fetch(`/api/stores/${businessId}`, {
+    return fetch(apiUrl(`/api/stores/${businessId}`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -340,7 +341,7 @@ export default function App() {
       ownerName: currentUser.name,
       shopName: generatedWebsiteName || SHOP_TYPE_NAMES[websiteType] || 'Daily Harvest Grocery'
     };
-    const response = await fetch(`/api/stores/${businessId}/staff`, {
+    const response = await fetch(apiUrl(`/api/stores/${businessId}/staff`), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(accountWithBusiness)
     });
@@ -351,7 +352,7 @@ export default function App() {
   };
 
   const handleRemoveStaff = staffEmail => {
-    fetch(`/api/stores/${businessId}/staff/${encodeURIComponent(staffEmail)}`, { method: 'DELETE' }).catch(() => {});
+    fetch(apiUrl(`/api/stores/${businessId}/staff/${encodeURIComponent(staffEmail)}`), { method: 'DELETE' }).catch(() => {});
     setStaffAccounts(prev => prev.filter(account => account.email !== staffEmail));
   };
 

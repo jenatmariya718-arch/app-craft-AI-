@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyRound, LogIn, Sparkles, UserPlus } from 'lucide-react';
 import { translate } from '../i18n';
+import { apiUrl } from '../utils/api';
 
 export default function AuthScreen({ onAuthenticated, language = 'en', onLanguageChange }) {
   const t = key => translate(language, key);
@@ -26,7 +27,7 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
         setError('Your new password must be at least 6 characters.');
         return;
       }
-      const response = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password: newPassword }) });
+      const response = await fetch(apiUrl('/api/auth/reset-password'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password: newPassword }) });
       const data = await response.json();
       if (!response.ok) { setError(data.error || 'Password could not be updated.'); return; }
       setPassword('');
@@ -41,14 +42,14 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
         setError('Enter your name, email, and password.');
         return;
       }
-      const response = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password, name: name.trim() }) });
+      const response = await fetch(apiUrl('/api/auth/register'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password, name: name.trim() }) });
       const data = await response.json();
       if (!response.ok) { setError(data.error || 'The account could not be created.'); return; }
       onAuthenticated(data.account);
       return;
     }
 
-    const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password }) });
+    const response = await fetch(apiUrl('/api/auth/login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalizedEmail, password }) });
     const data = await response.json();
     if (!response.ok) { setError(data.error || 'Email or password is incorrect.'); return; }
     onAuthenticated(data.account);

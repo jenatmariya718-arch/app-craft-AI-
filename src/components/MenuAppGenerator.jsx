@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { formatINR } from '../utils/currency';
 import { createWorker } from 'tesseract.js';
 import { translate } from '../i18n';
+import { apiUrl } from '../utils/api';
 import { 
   Upload, 
   FileText, 
@@ -153,7 +154,7 @@ export default function MenuAppGenerator({
       setScanLogs(['Initializing browser OCR reader...', 'Reading menu text and prices...']);
 
       try {
-        const visionResponse = await fetch('/api/scan-menu', {
+        const visionResponse = await fetch(apiUrl('/api/scan-menu'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ image: imageData })

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Bell, Check, Clock3, CreditCard, LogIn, LogOut, PackageCheck, X } from 'lucide-react';
 import { formatINR } from '../utils/currency';
 import { translate } from '../i18n';
+import { apiUrl } from '../utils/api';
 
 const statusStyles = {
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -16,7 +17,7 @@ export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, 
   const attendanceKey = `appcraft-${businessId}-attendance-${staffUser.email}`;
   const [clockedIn, setClockedIn] = useState(false);
   React.useEffect(() => {
-    fetch(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`)
+    fetch(apiUrl(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`))
       .then(response => response.json())
       .then(data => setClockedIn(Boolean(data.clockedIn)))
       .catch(() => {});
@@ -24,7 +25,7 @@ export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, 
   const updateStatus = (order, status) => onUpdateOrder(order.id, status);
   const toggleAttendance = () => {
     const nextClockedIn = !clockedIn;
-    fetch(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`, {
+    fetch(apiUrl(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`), {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clockedIn: nextClockedIn })
     }).then(response => response.ok && setClockedIn(nextClockedIn)).catch(() => {});
   };

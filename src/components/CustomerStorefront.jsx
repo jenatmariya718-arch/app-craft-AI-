@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { formatINR } from '../utils/currency';
 import { translate } from '../i18n';
+import { apiUrl } from '../utils/api';
 import { 
   ShoppingBag, 
   User, 
@@ -64,7 +65,7 @@ export default function CustomerStorefront({
       setAuthError('Enter your name, email, and password.');
       return;
     }
-    const response = await fetch(`/api/stores/${businessId}/customers/auth`, {
+    const response = await fetch(apiUrl(`/api/stores/${businessId}/customers/auth`), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: normalizedEmail, password, name, phone, mode: authMode })
     });

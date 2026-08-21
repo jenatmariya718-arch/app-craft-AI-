@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { formatINR } from '../utils/currency';
 import { MessageSquare, Mic, MicOff, Send, X, Volume2, VolumeX, Sparkles, HelpCircle } from 'lucide-react';
+import { apiUrl } from '../utils/api';
 
 const bilingual = (english, tamil) => `${english}\n\nதமிழ்: ${tamil}`;
 
@@ -17,7 +18,7 @@ const getLocalizedText = (text, language) => {
 const getLocalFallback = (text, merchantStats, activeView) => getGeneralResponse(text, merchantStats, activeView);
 
 const askOpenAI = async (message, merchantStats, activeView, language) => {
-  const response = await fetch('/api/chat', {
+  const response = await fetch(apiUrl('/api/chat'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, merchantStats, activeView, language })
@@ -126,7 +127,7 @@ export default function ChatbotJen({
     const selectedVoice = selectedLanguage === 'ta-IN' ? tamilVoice : englishVoice;
 
     if (selectedLanguage === 'ta-IN' && !selectedVoice) {
-      fetch('/api/speak', {
+      fetch(apiUrl('/api/speak'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean(selectedText), language: 'ta' })
@@ -221,7 +222,7 @@ export default function ChatbotJen({
                 base64Chars: typeof reader.result === 'string' ? reader.result.length : 0,
                 language: chatLanguage === 'ta' ? 'ta-IN' : 'en-IN'
               });
-              const response = await fetch('/api/transcribe', {
+              const response = await fetch(apiUrl('/api/transcribe'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ audio: reader.result, mimeType: audioBlob.type, language: chatLanguage === 'ta' ? 'ta-IN' : 'en-IN' })
