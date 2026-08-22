@@ -389,7 +389,7 @@ export default function App() {
         
         {/* Logo / Brand header */}
         <div className="flex h-16 items-center px-6 border-b border-slate-800 space-x-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md">
+          <div className="appcraft-mark flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md">
             <Sparkles className="h-5 w-5 animate-pulse-slow" />
           </div>
           <div>
