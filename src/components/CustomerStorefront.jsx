@@ -260,11 +260,11 @@ export default function CustomerStorefront({
         )}
 
         {publicMode && (
-          <section className={`mb-8 overflow-hidden rounded-3xl bg-gradient-to-br ${publicTheme.bg} px-6 py-12 text-white shadow-xl animate-gradient-shift md:px-12 md:py-16`}>
+          <section className={`relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br ${publicTheme.bg} px-6 py-12 text-white shadow-xl animate-gradient-shift ambient-panel md:px-12 md:py-16`}>
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-white/70">Welcome to {storeName}</p>
             <h2 className="mt-3 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">{websiteConfig?.heroTitle || 'Fresh choices, thoughtfully made for your day.'}</h2>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 md:text-base">{websiteConfig?.heroSubtitle || 'Explore the full storefront, discover products, and place your order.'}</p>
-            <a href="#store-products" className={`mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold ${publicTheme.text} shadow motion-button hover:bg-indigo-50`}>Explore products</a>
+            <a href="#store-products" className={`mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold ${publicTheme.text} shadow motion-button shine-button hover:bg-indigo-50`}>Explore products</a>
           </section>
         )}
 
