@@ -80,6 +80,16 @@
   50% { opacity: 0.42; transform: scale(1.08); }
 }
 
+@keyframes mesh-drift {
+  0%, 100% { background-position: 0% 0%, 100% 100%, 0 0; }
+  50% { background-position: 100% 20%, 0% 80%, 18px 10px; }
+}
+
+@keyframes border-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
 @keyframes fade-in-left {
   from { opacity: 0; transform: translateX(-14px); }
   to { opacity: 1; transform: translateX(0); }
@@ -115,6 +125,7 @@
 .animate-pop-in { animation: pop-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .login-success-flash { animation: login-success 450ms ease-out both; }
 .animate-rose-gold-glow { animation: rose-gold-glow 7s ease-in-out infinite; }
+.animate-border-flow { animation: border-flow 5s ease-in-out infinite; background-size: 220% 220%; }
 .animate-fade-in-left { animation: fade-in-left 0.65s ease-out both; }
 .animate-fade-in-right { animation: fade-in-right 0.65s ease-out both; }
 .animate-slide-down { animation: slide-down 0.5s ease-out both; }
@@ -129,12 +140,17 @@
 .motion-button:active { transform: translateY(0) scale(0.98); }
 .motion-card { transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease; }
 .motion-card:hover { transform: translateY(-5px); box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1); }
+.motion-card { position: relative; }
+.motion-card:hover { border-color: rgba(217, 165, 130, 0.72); }
+.motion-button { position: relative; overflow: hidden; }
+.motion-button::before { content: ''; position: absolute; inset: 50%; width: 0; height: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transform: translate(-50%, -50%); transition: width 360ms ease, height 360ms ease; pointer-events: none; }
+.motion-button:active::before { width: 180%; height: 220%; }
 .storefront-shell { background-image: radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.08), transparent 28%), radial-gradient(circle at 88% 34%, rgba(14, 165, 233, 0.06), transparent 24%); }
 .soft-focus { transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
 .soft-focus:focus { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
 .login-brand { background-image: linear-gradient(135deg, #831843, #5b1b67 52%, #312e81) !important; background-size: 180% 180%; animation: gradient-shift 10s ease-in-out infinite; }
 .appcraft-mark { background: linear-gradient(135deg, #8b1e4a, #5b1b67 55%, #312e81); box-shadow: 0 8px 18px rgba(91, 27, 103, 0.32); }
-.app-shell { position: relative; background-image: radial-gradient(circle at 88% 8%, rgba(190, 24, 93, 0.1), transparent 24%), radial-gradient(circle at 14% 86%, rgba(217, 165, 130, 0.1), transparent 22%); }
+.app-shell { position: relative; background-image: radial-gradient(circle at 88% 8%, rgba(190, 24, 93, 0.1), transparent 24%), radial-gradient(circle at 14% 86%, rgba(217, 165, 130, 0.1), transparent 22%), repeating-linear-gradient(115deg, rgba(131, 24, 67, 0.025) 0 1px, transparent 1px 38px); background-size: 100% 100%, 100% 100%, 100% 100%; animation: mesh-drift 18s ease-in-out infinite; }
 .app-shell::before, .app-shell::after { content: ''; position: absolute; z-index: 0; border-radius: 999px; pointer-events: none; filter: blur(1px); }
 .app-shell::before { width: 220px; height: 220px; top: 72px; right: 16%; background: radial-gradient(circle, rgba(217, 165, 130, 0.16), transparent 68%); animation: rose-gold-glow 8s ease-in-out infinite; }
 .app-shell::after { width: 180px; height: 180px; bottom: 8%; left: 24%; background: radial-gradient(circle, rgba(131, 24, 67, 0.1), transparent 68%); animation: ambient-drift 12s ease-in-out infinite reverse; }
@@ -147,7 +163,10 @@
 .app-shell .bg-indigo-50\/40 { background-color: rgba(255, 247, 243, 0.78) !important; }
 .app-shell .bg-gradient-to-br.from-indigo-50\/70 { background-image: linear-gradient(135deg, rgba(255, 247, 243, 0.9), #fff 62%) !important; }
 .app-shell .motion-card:hover { border-color: #e6b69b; box-shadow: 0 16px 32px rgba(131, 24, 67, 0.12), 0 0 0 1px rgba(217, 165, 130, 0.22); }
-.login-card { border-color: rgba(217, 165, 130, 0.45); box-shadow: 0 24px 70px rgba(88, 28, 75, 0.3); }
+.login-card { border-color: transparent; background: linear-gradient(#fffdfa, #fffdfa) padding-box, linear-gradient(125deg, rgba(217, 165, 130, 0.9), rgba(131, 24, 67, 0.75), rgba(91, 33, 182, 0.7), rgba(217, 165, 130, 0.9)) border-box; box-shadow: 0 24px 70px rgba(88, 28, 75, 0.3); }
+.login-card:hover { box-shadow: 0 28px 80px rgba(88, 28, 75, 0.38), 0 0 0 1px rgba(217, 165, 130, 0.22); }
+.app-content { position: relative; }
+.app-content::before { content: ''; position: absolute; inset: 18px; border: 1px solid rgba(217, 165, 130, 0.08); border-radius: 22px; pointer-events: none; }
 .rose-gold-line { height: 2px; background: linear-gradient(90deg, transparent, #d9a582, #f5d6c5, #d9a582, transparent); }
 .shine-button { position: relative; isolation: isolate; overflow: hidden; }
 .shine-button::after { content: ''; position: absolute; inset: 0 auto 0 -55%; width: 35%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); transform: skewX(-18deg); pointer-events: none; }
