@@ -58,13 +58,13 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-8 animate-page-enter">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-800 bg-white shadow-2xl motion-card">
-        <div className="bg-gradient-to-br from-indigo-700 to-slate-900 px-6 py-8 text-white">
+        <div className="bg-gradient-to-br from-indigo-700 to-slate-900 px-6 py-8 text-white login-brand">
           <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Sparkles className="h-5 w-5" /></div><div><h1 className="text-lg font-black">AppCraft</h1><p className="text-xs text-indigo-200">{t('yourBusinessApp')}</p></div></div><div className="flex"><button type="button" onClick={() => onLanguageChange?.('en')} className={`rounded-l-lg border px-2 py-1 text-[10px] font-bold ${language === 'en' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>EN</button><button type="button" onClick={() => onLanguageChange?.('ta')} className={`-ml-px rounded-r-lg border px-2 py-1 text-[10px] font-bold ${language === 'ta' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>தமிழ்</button></div></div>
           <h2 className="mt-8 text-2xl font-black">{mode === 'login' ? t('welcomeBack') : mode === 'forgot' ? t('resetPassword') : t('createAccount')}</h2>
           <p className="mt-1 text-xs text-slate-300">{mode === 'login' ? t('signInHint') : mode === 'forgot' ? t('resetHint') : t('createHint')}</p>
         </div>
 
-        <form onSubmit={submit} autoComplete="on" className="space-y-3 p-6">
+        <form onSubmit={submit} autoComplete="on" className="space-y-3 p-6 stagger-children">
           {mode === 'register' && <input required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder={t('fullName')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
           <input type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t('emailAddress')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
           {mode !== 'forgot' && <input type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder={t('password')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}

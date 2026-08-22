@@ -181,7 +181,7 @@ export default function CustomerStorefront({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 animate-page-enter">
+    <div className="min-h-screen bg-slate-50 storefront-shell animate-page-enter">
       
       {/* Store Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 px-4 py-3 shadow-sm">
@@ -260,19 +260,19 @@ export default function CustomerStorefront({
         )}
 
         {publicMode && (
-          <section className={`mb-8 overflow-hidden rounded-3xl bg-gradient-to-br ${publicTheme.bg} px-6 py-12 text-white shadow-xl md:px-12 md:py-16`}>
+          <section className={`mb-8 overflow-hidden rounded-3xl bg-gradient-to-br ${publicTheme.bg} px-6 py-12 text-white shadow-xl animate-gradient-shift md:px-12 md:py-16`}>
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-white/70">Welcome to {storeName}</p>
             <h2 className="mt-3 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">{websiteConfig?.heroTitle || 'Fresh choices, thoughtfully made for your day.'}</h2>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 md:text-base">{websiteConfig?.heroSubtitle || 'Explore the full storefront, discover products, and place your order.'}</p>
-            <a href="#store-products" className="mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow hover:bg-indigo-50">Explore products</a>
+            <a href="#store-products" className={`mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold ${publicTheme.text} shadow motion-button hover:bg-indigo-50`}>Explore products</a>
           </section>
         )}
 
         {publicMode && (
-          <section className="mb-8 grid gap-3 sm:grid-cols-3">
+          <section className="mb-8 grid gap-3 sm:grid-cols-3 stagger-children">
             {(websiteConfig?.benefits || ['Thoughtfully selected', 'Simple ordering', 'Cash or online payment']).map((benefit, index) => (
-              <div key={benefit} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <span className="text-xs font-black text-indigo-600">0{index + 1}</span>
+              <div key={benefit} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm motion-card">
+                <span className={`text-xs font-black ${publicTheme.text}`}>0{index + 1}</span>
                 <p className="mt-2 text-sm font-bold text-slate-800">{benefit}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">A clear customer experience from browsing to order confirmation.</p>
               </div>
@@ -314,7 +314,7 @@ export default function CustomerStorefront({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder={t('searchProducts')}
-              className="w-full rounded-xl border border-slate-200 bg-white px-9 py-2 text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-slate-200 bg-white px-9 py-2 text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 soft-focus"
             />
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
           </div>
