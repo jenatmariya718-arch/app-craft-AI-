@@ -156,7 +156,7 @@
 .login-action:hover { background: linear-gradient(110deg, #9f2452, #742274 52%, #5b21b6); }
 
 html, body, #root { min-height: 100%; }
-body { background: #f8fafc; }
+body { background: #f8f6f3; }
 #root { position: relative; isolation: isolate; }
 #root::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 8% 8%, rgba(99, 102, 241, 0.08), transparent 24%), radial-gradient(circle at 92% 22%, rgba(14, 165, 233, 0.06), transparent 24%); }
 [data-theme] body, [data-theme] body * { transition-property: background-color, border-color, color, box-shadow; transition-duration: 220ms; transition-timing-function: ease; }
@@ -185,6 +185,14 @@ body { background: #f8fafc; }
 [data-theme='dark'] input::placeholder, [data-theme='dark'] textarea::placeholder { color: #71819a; }
 [data-theme='dark'] .hover\:bg-slate-50:hover, [data-theme='dark'] .hover\:bg-slate-100:hover { background-color: #1a2b47 !important; }
 [data-theme='dark'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #263754 !important; }
+
+/* Snow-white surfaces keep the light theme softer than stark white. */
+body:not([data-theme='dark']) .bg-white { background-color: #fffdfa !important; }
+body:not([data-theme='dark']) .bg-slate-50 { background-color: #f8f6f3 !important; }
+body:not([data-theme='dark']) .bg-slate-100 { background-color: #f1eeeb !important; }
+body:not([data-theme='dark']) .border-slate-100 { border-color: #eee9e4 !important; }
+body:not([data-theme='dark']) .border-slate-200 { border-color: #e7dfd9 !important; }
+body:not([data-theme='dark']) input, body:not([data-theme='dark']) textarea, body:not([data-theme='dark']) select { background-color: #fffdfa; }
 
 @media (prefers-reduced-motion: no-preference) {
   .stagger-children > * { animation: fade-in-up 0.55s ease-out both; }
