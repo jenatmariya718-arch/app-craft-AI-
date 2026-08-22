@@ -30,7 +30,13 @@ export default function CustomerStorefront({
   onLanguageChange
 }) {
   const t = key => translate(language, key);
-  const publicTheme = websiteConfig?.selectedTheme || { bg: 'from-indigo-700 via-indigo-600 to-slate-900', text: 'text-indigo-600' };
+  const publicTheme = {
+    bg: 'from-indigo-700 via-indigo-600 to-slate-900',
+    text: 'text-indigo-600',
+    activeBg: 'bg-indigo-600',
+    hoverBg: 'hover:bg-indigo-700',
+    ...(websiteConfig?.selectedTheme || {})
+  };
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authMode, setAuthMode] = useState(null); // 'login' or 'register'
   const [email, setEmail] = useState('');
@@ -141,7 +147,7 @@ export default function CustomerStorefront({
 
   if (orderComplete) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-slate-50 p-4">
+      <div className="min-h-[80vh] flex items-center justify-center bg-slate-50 p-4 animate-page-enter">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-slate-100 shadow-xl text-center space-y-6">
           <div className="h-16 w-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
             <CheckCircle className="h-10 w-10 animate-bounce" />
@@ -175,7 +181,7 @@ export default function CustomerStorefront({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 animate-page-enter">
       
       {/* Store Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 px-4 py-3 shadow-sm">
@@ -230,7 +236,7 @@ export default function CustomerStorefront({
 
             <button 
               onClick={() => setIsCartOpen(true)}
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm hover:shadow transition-all"
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white shadow-sm hover:shadow transition-all`}
             >
               <CartIcon className="h-5 w-5" />
               {cart.length > 0 && (
@@ -291,9 +297,9 @@ export default function CustomerStorefront({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`text-xs font-semibold px-4 py-2 rounded-xl transition-all ${
+                  className={`text-xs font-semibold px-4 py-2 rounded-xl transition-all ${
                   selectedCategory === cat 
-                    ? 'bg-indigo-600 text-white shadow-sm' 
+                    ? `${publicTheme.activeBg} text-white shadow-sm` 
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
@@ -321,11 +327,11 @@ export default function CustomerStorefront({
             <p className="text-sm font-semibold">No items found matching the filter.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 stagger-children">
             {filteredProducts.map((product) => (
               <div 
                 key={product.id} 
-                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:shadow-md transition-shadow"
+                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between motion-card"
               >
                 <div>
                   {/* Mock Product image placeholder */}
@@ -337,7 +343,7 @@ export default function CustomerStorefront({
                   <button
                     onClick={() => handleAddToCart(product)}
                     disabled={product.stock <= 0}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 disabled:hover:bg-indigo-600 flex items-center space-x-1 transition-colors"
+                    className={`${publicTheme.activeBg} ${publicTheme.hoverBg} text-white rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 flex items-center space-x-1 transition-colors`}
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t('add')}</span>
@@ -353,7 +359,7 @@ export default function CustomerStorefront({
           <section className={`mt-8 rounded-2xl bg-gradient-to-br ${publicTheme.bg} px-6 py-10 text-center text-white`}>
             <h3 className="text-2xl font-black">{websiteConfig?.ctaTitle || 'Ready to discover your new favourites?'}</h3>
             <p className="mx-auto mt-2 max-w-xl text-sm text-white/80">{websiteConfig?.ctaText || 'Explore the store and place your order today.'}</p>
-            <a href="#store-products" className="mt-5 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900">Shop now</a>
+            <a href="#store-products" className={`mt-5 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold ${publicTheme.text}`}>Shop now</a>
           </section>
         )}
       </main>
@@ -364,7 +370,7 @@ export default function CustomerStorefront({
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setIsCartOpen(false)}></div>
           
           <div className="absolute inset-y-0 right-0 max-w-full flex">
-            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
+            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between animate-fade-in-right">
               
               {/* Cart Header */}
               <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -419,10 +425,10 @@ export default function CustomerStorefront({
 
               {/* Cart Footer / Checkout Form */}
               {cart.length > 0 && (
-                <div className="border-t border-slate-100 p-4 bg-slate-50">
+                  <div className="border-t border-slate-100 p-4 bg-slate-50">
                   <div className="flex items-center justify-between text-sm font-bold text-slate-800 mb-4">
                     <span>Total Amount:</span>
-                    <span className="text-base font-extrabold text-indigo-600">{formatINR(getCartTotal())}</span>
+                    <span className={`text-base font-extrabold ${publicTheme.text}`}>{formatINR(getCartTotal())}</span>
                   </div>
 
                   <form onSubmit={handleCheckout} className="space-y-3">
@@ -451,7 +457,7 @@ export default function CustomerStorefront({
                     
                     <button
                       type="submit"
-                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-3 text-xs font-bold shadow flex items-center justify-center space-x-1.5 hover:shadow-md transition-all"
+                      className={`w-full ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white rounded-xl py-3 text-xs font-bold shadow flex items-center justify-center space-x-1.5 hover:shadow-md transition-all`}
                     >
                       <CreditCard className="h-4.5 w-4.5" />
                       <span>{t('placeOrder')}</span>
@@ -519,7 +525,7 @@ export default function CustomerStorefront({
 
               <button
                 type="submit"
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-2.5 text-xs font-bold shadow transition-all"
+                className={`w-full ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white rounded-xl py-2.5 text-xs font-bold shadow transition-all`}
               >
                 {authMode === 'login' ? 'Sign In' : 'Create Account'}
               </button>
@@ -546,4 +552,3 @@ export default function CustomerStorefront({
     </div>
   );
 }
-f

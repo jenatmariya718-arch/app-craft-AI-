@@ -97,6 +97,14 @@ export default function WebsiteBuilder({
   const [editableProducts, setEditableProducts] = useState(products);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
+  const [themeAnimation, setThemeAnimation] = useState('');
+
+  const selectTheme = theme => {
+    setSelectedTheme(theme);
+    onSaveWebsite({ ...getWebsiteConfig(), selectedTheme: theme });
+    setThemeAnimation('animate-theme-switch');
+    window.setTimeout(() => setThemeAnimation(''), 450);
+  };
 
   React.useEffect(() => {
     if (!websiteConfig) return;
@@ -213,7 +221,7 @@ export default function WebsiteBuilder({
     setHeroSubtitle(templateConfig.heroSub);
     setStoryTitle(template.type === 'restaurant' ? 'Flavours worth coming back for' : 'Made for the way you shop today');
     setCtaTitle(template.type === 'clothing' ? 'Find your next signature look' : 'Ready to discover your new favourites?');
-    setSelectedTheme(COLOR_THEMES[templateConfig.theme]);
+    selectTheme(COLOR_THEMES[templateConfig.theme]);
   };
 
   const getTestimonials = () => {
@@ -394,18 +402,18 @@ export default function WebsiteBuilder({
                       {COLOR_THEMES.map((theme) => (
                         <button
                           key={theme.name}
-                          onClick={() => setSelectedTheme(theme)}
+                          onClick={() => selectTheme(theme)}
                           className={`flex items-center justify-between border rounded-xl p-2.5 text-left transition-all ${
                             selectedTheme.name === theme.name 
-                              ? 'border-indigo-600 ring-1 ring-indigo-600 bg-indigo-50/20' 
-                              : 'border-slate-200 hover:border-slate-300'
+                              ? 'border-indigo-600 ring-1 ring-indigo-600 bg-indigo-50/20 scale-[1.01]' 
+                              : 'border-slate-200 hover:border-slate-300 hover:-translate-y-0.5'
                           }`}
                         >
                           <div className="flex items-center space-x-2.5">
-                            <span className={`h-4.5 w-4.5 rounded-full bg-gradient-to-r ${theme.bg} border shadow-xs`}></span>
+                            <span className={`h-4.5 w-4.5 rounded-full bg-gradient-to-r ${theme.bg} border shadow-xs transition-transform duration-300 ${selectedTheme.name === theme.name ? 'scale-125' : ''}`}></span>
                             <span className="text-xs font-semibold text-slate-700">{theme.name}</span>
                           </div>
-                          {selectedTheme.name === theme.name && <span className="h-2 w-2 rounded-full bg-indigo-600"></span>}
+                          {selectedTheme.name === theme.name && <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse"></span>}
                         </button>
                       ))}
                     </div>
@@ -672,7 +680,7 @@ export default function WebsiteBuilder({
             </div>
 
             {/* Live Web Content Render */}
-            <div className="flex-1 overflow-y-auto font-sans">
+            <div className={`flex-1 overflow-y-auto font-sans ${themeAnimation}`}>
               
               {/* Promo Announcement Banner */}
               {features.promoBanner && (
@@ -833,8 +841,8 @@ export default function WebsiteBuilder({
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(storefrontUrl)}`}
                     alt="Store QR Code" 
                     title="Scan to open the customer storefront"
-                    onClick={() => {
-                      onSaveWebsite(getWebsiteConfig());
+                    onClick={async () => {
+                      await onSaveWebsite(getWebsiteConfig());
                       window.open(storefrontUrl, '_blank', 'noopener,noreferrer');
                     }}
                     className="h-28 w-28 mx-auto cursor-pointer bg-white p-1 rounded"

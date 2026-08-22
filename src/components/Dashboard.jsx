@@ -29,7 +29,7 @@ export default function Dashboard({
 }) {
   const t = key => translate(language, key);
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-page-enter">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
         <div>
@@ -70,9 +70,9 @@ export default function Dashboard({
       </div>
 
       {/* Grid Stats */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
         {/* Metric 1 */}
-        {stats.revenue > 0 && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md">
+        {stats.revenue > 0 && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm motion-card">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-slate-500">{t('totalSales')}</span>
             <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
@@ -89,7 +89,7 @@ export default function Dashboard({
         </div>}
 
         {/* Metric 2 */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm motion-card">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-slate-500">{t('orders')}</span>
             <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
@@ -106,7 +106,7 @@ export default function Dashboard({
         </div>
 
         {/* Metric 3 */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm motion-card">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-slate-500">Active Customers</span>
             <div className="rounded-lg bg-amber-50 p-2 text-amber-600">

@@ -56,8 +56,8 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-8">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-800 bg-white shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-8 animate-page-enter">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-800 bg-white shadow-2xl motion-card">
         <div className="bg-gradient-to-br from-indigo-700 to-slate-900 px-6 py-8 text-white">
           <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Sparkles className="h-5 w-5" /></div><div><h1 className="text-lg font-black">AppCraft</h1><p className="text-xs text-indigo-200">{t('yourBusinessApp')}</p></div></div><div className="flex"><button type="button" onClick={() => onLanguageChange?.('en')} className={`rounded-l-lg border px-2 py-1 text-[10px] font-bold ${language === 'en' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>EN</button><button type="button" onClick={() => onLanguageChange?.('ta')} className={`-ml-px rounded-r-lg border px-2 py-1 text-[10px] font-bold ${language === 'ta' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>தமிழ்</button></div></div>
           <h2 className="mt-8 text-2xl font-black">{mode === 'login' ? t('welcomeBack') : mode === 'forgot' ? t('resetPassword') : t('createAccount')}</h2>
@@ -70,8 +70,8 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
           {mode !== 'forgot' && <input type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder={t('password')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
           {mode === 'forgot' && <input type="password" required autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={t('newPassword')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
           {mode === 'login' && <label className="flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600" /> {t('rememberEmail')}</label>}
-          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{error}</p>}
-          <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white hover:bg-indigo-700">{mode === 'login' ? <LogIn className="h-4 w-4" /> : mode === 'forgot' ? <KeyRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}{language === 'ta' ? (mode === 'login' ? 'உள்நுழையவும்' : mode === 'forgot' ? 'கடவுச்சொல்லை மாற்றவும்' : 'கணக்கை உருவாக்கவும்') : (mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Update password' : 'Create account')}</button>
+          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-shake">{error}</p>}
+          <button className="motion-button flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white hover:bg-indigo-700">{mode === 'login' ? <LogIn className="h-4 w-4" /> : mode === 'forgot' ? <KeyRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}{language === 'ta' ? (mode === 'login' ? 'உள்நுழையவும்' : mode === 'forgot' ? 'கடவுச்சொல்லை மாற்றவும்' : 'கணக்கை உருவாக்கவும்') : (mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Update password' : 'Create account')}</button>
           {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setError(''); setPassword(''); }} className="w-full text-xs font-semibold text-indigo-600 hover:underline">{t('forgotPassword')}</button>}
         </form>
 

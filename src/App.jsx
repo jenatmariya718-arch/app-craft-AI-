@@ -539,7 +539,7 @@ export default function App() {
         </header>
 
         {/* Content Pane */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main key={activeView} className="flex-1 overflow-y-auto p-6 animate-page-enter">
           {activeView === 'dashboard' && role === 'owner' && (
             <Dashboard 
               stats={{ ...stats, ...getBusinessAnalytics(orders) }}
