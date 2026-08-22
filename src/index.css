@@ -70,6 +70,11 @@
   100% { box-shadow: inset 0 0 0 rgba(236, 72, 153, 0), 0 0 0 rgba(124, 58, 237, 0); }
 }
 
+@keyframes rose-gold-glow {
+  0%, 100% { opacity: 0.22; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(1.08); }
+}
+
 @keyframes fade-in-left {
   from { opacity: 0; transform: translateX(-14px); }
   to { opacity: 1; transform: translateX(0); }
@@ -103,6 +108,7 @@
 .animate-ambient-drift { animation: ambient-drift 9s ease-in-out infinite; }
 .animate-pop-in { animation: pop-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .login-success-flash { animation: login-success 450ms ease-out both; }
+.animate-rose-gold-glow { animation: rose-gold-glow 7s ease-in-out infinite; }
 .animate-fade-in-left { animation: fade-in-left 0.65s ease-out both; }
 .animate-fade-in-right { animation: fade-in-right 0.65s ease-out both; }
 .animate-slide-down { animation: slide-down 0.5s ease-out both; }
@@ -122,7 +128,21 @@
 .soft-focus:focus { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
 .login-brand { background-image: linear-gradient(135deg, #831843, #5b1b67 52%, #312e81) !important; background-size: 180% 180%; animation: gradient-shift 10s ease-in-out infinite; }
 .appcraft-mark { background: linear-gradient(135deg, #8b1e4a, #5b1b67 55%, #312e81); box-shadow: 0 8px 18px rgba(91, 27, 103, 0.32); }
-.app-shell { background-image: radial-gradient(circle at 88% 8%, rgba(124, 58, 237, 0.08), transparent 24%); }
+.app-shell { position: relative; background-image: radial-gradient(circle at 88% 8%, rgba(190, 24, 93, 0.1), transparent 24%), radial-gradient(circle at 14% 86%, rgba(217, 165, 130, 0.1), transparent 22%); }
+.app-shell::before, .app-shell::after { content: ''; position: absolute; z-index: 0; border-radius: 999px; pointer-events: none; filter: blur(1px); }
+.app-shell::before { width: 220px; height: 220px; top: 72px; right: 16%; background: radial-gradient(circle, rgba(217, 165, 130, 0.16), transparent 68%); animation: rose-gold-glow 8s ease-in-out infinite; }
+.app-shell::after { width: 180px; height: 180px; bottom: 8%; left: 24%; background: radial-gradient(circle, rgba(131, 24, 67, 0.1), transparent 68%); animation: ambient-drift 12s ease-in-out infinite reverse; }
+.app-shell > * { position: relative; z-index: 1; }
+.app-shell .bg-indigo-600 { background-color: #831843 !important; }
+.app-shell .hover\:bg-indigo-700:hover { background-color: #641b62 !important; }
+.app-shell .text-indigo-600 { color: #831843 !important; }
+.app-shell .border-indigo-100 { border-color: #efd5c5 !important; }
+.app-shell .bg-indigo-50 { background-color: #fff7f3 !important; }
+.app-shell .bg-indigo-50\/40 { background-color: rgba(255, 247, 243, 0.78) !important; }
+.app-shell .bg-gradient-to-br.from-indigo-50\/70 { background-image: linear-gradient(135deg, rgba(255, 247, 243, 0.9), #fff 62%) !important; }
+.app-shell .motion-card:hover { border-color: #e6b69b; box-shadow: 0 16px 32px rgba(131, 24, 67, 0.12), 0 0 0 1px rgba(217, 165, 130, 0.22); }
+.login-card { border-color: rgba(217, 165, 130, 0.45); box-shadow: 0 24px 70px rgba(88, 28, 75, 0.3); }
+.rose-gold-line { height: 2px; background: linear-gradient(90deg, transparent, #d9a582, #f5d6c5, #d9a582, transparent); }
 .shine-button { position: relative; isolation: isolate; overflow: hidden; }
 .shine-button::after { content: ''; position: absolute; inset: 0 auto 0 -55%; width: 35%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); transform: skewX(-18deg); pointer-events: none; }
 .shine-button:hover::after { animation: shine 650ms ease-out both; }
