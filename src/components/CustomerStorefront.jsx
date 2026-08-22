@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { formatINR } from '../utils/currency';
 import { translate } from '../i18n';
 import { apiUrl } from '../utils/api';
+import ThemeToggle from './ThemeToggle';
 import { 
   ShoppingBag, 
   User, 
@@ -27,7 +28,9 @@ export default function CustomerStorefront({
   publicMode = false,
   websiteConfig = null,
   language = 'en',
-  onLanguageChange
+  onLanguageChange,
+  theme = 'light',
+  onToggleTheme
 }) {
   const t = key => translate(language, key);
   const publicTheme = {
@@ -207,6 +210,7 @@ export default function CustomerStorefront({
                 <button type="button" onClick={() => onLanguageChange('ta')} className={`-ml-px rounded-r-lg border px-2 py-1.5 text-[10px] font-bold ${language === 'ta' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 text-slate-500'}`}>தமிழ்</button>
               </div>
             )}
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             {isLoggedIn ? (
               <div className="flex items-center space-x-2.5">
                 <div className="flex items-center space-x-1.5 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">

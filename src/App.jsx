@@ -23,6 +23,7 @@ import SalesInsights from './components/SalesInsights';
 import StaffOrders from './components/StaffOrders';
 import StaffManagement from './components/StaffManagement';
 import AuthScreen from './components/AuthScreen';
+import ThemeToggle from './components/ThemeToggle';
 import { LANGUAGES, getLanguage, translate } from './i18n';
 import { apiUrl } from './utils/api';
 
@@ -36,6 +37,12 @@ const INITIAL_PRODUCTS = [
 ];
 
 const INITIAL_ORDERS = [];
+
+const getInitialTheme = () => {
+  const savedTheme = window.localStorage.getItem('appcraft-theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
 
 const getBusinessAnalytics = orders => {
   const now = new Date();
@@ -74,7 +81,15 @@ const getBusinessAnalytics = orders => {
 export default function App() {
   const [activeView, setActiveView] = useState('dashboard');
   const [language, setLanguage] = useState(getLanguage);
+  const [theme, setTheme] = useState(getInitialTheme);
   const t = key => translate(language, key);
+
+  const toggleTheme = () => setTheme(currentTheme => currentTheme === 'dark' ? 'light' : 'dark');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('appcraft-theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     document.documentElement.lang = LANGUAGES[language].speech === 'ta-IN' ? 'ta' : 'en';
@@ -359,15 +374,15 @@ export default function App() {
   if (publicBusinessId) {
     if (publicStoreError) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center text-sm text-slate-600">{publicStoreError}</div>;
     if (!publicStore) return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading store...</div>;
-    return <CustomerStorefront businessId={publicBusinessId} products={publicStore.products} storeName={publicStore.shopName} websiteConfig={publicStore.website} onPlaceOrder={handlePublicPlaceOrder} onBackToDashboard={() => { window.location.href = '/'; }} guestMode publicMode language={language} onLanguageChange={handleLanguageChange} />;
+    return <CustomerStorefront businessId={publicBusinessId} products={publicStore.products} storeName={publicStore.shopName} websiteConfig={publicStore.website} onPlaceOrder={handlePublicPlaceOrder} onBackToDashboard={() => { window.location.href = '/'; }} guestMode publicMode language={language} onLanguageChange={handleLanguageChange} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   if (!currentUser) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} language={language} onLanguageChange={handleLanguageChange} />;
+    return <AuthScreen onAuthenticated={handleAuthenticated} language={language} onLanguageChange={handleLanguageChange} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="app-shell flex h-screen bg-slate-50 overflow-hidden font-sans">
       
       {/* Sidebar Navigation */}
       <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 text-slate-300 border-r border-slate-800">
@@ -519,6 +534,7 @@ export default function App() {
             >
               தமிழ்
             </button>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             {role === 'owner' && <button 
               onClick={() => setActiveView('website-builder')}
               className="text-xs bg-slate-50 border border-slate-200 hover:bg-slate-100 font-bold text-slate-700 px-3.5 py-2 rounded-xl transition-all shadow-sm flex items-center space-x-1"
@@ -574,6 +590,8 @@ export default function App() {
               guestMode={role === 'customer'}
               language={language}
               onLanguageChange={handleLanguageChange}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
           )}
 
