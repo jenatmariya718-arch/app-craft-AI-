@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyRound, LogIn, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, KeyRound, LockKeyhole, LogIn, Sparkles, User, UserPlus } from 'lucide-react';
 import { translate } from '../i18n';
 import { apiUrl } from '../utils/api';
 import ThemeToggle from './ThemeToggle';
@@ -65,32 +65,37 @@ export default function AuthScreen({ onAuthenticated, language = 'en', onLanguag
     window.setTimeout(() => onAuthenticated(data.account), 450);
   };
 
+  const isRegistering = mode === 'register';
+  const isForgotten = mode === 'forgot';
+
   return (
-    <div className={`login-stage flex min-h-screen items-center justify-center px-4 py-8 animate-page-enter ${showSuccessFlash ? 'login-success-flash' : ''}`}>
-      <div className="login-card w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-2xl motion-card">
-        <div className="relative bg-gradient-to-br from-indigo-700 to-slate-900 px-6 py-8 text-white login-brand ambient-panel">
-          <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 animate-pop-in"><Sparkles className="h-5 w-5 animate-pulse-slow" /></div><div><h1 className="text-lg font-black">AppCraft</h1><p className="text-xs text-indigo-200">{t('yourBusinessApp')}</p></div></div><div className="flex items-center gap-2"><div className="flex"><button type="button" onClick={() => onLanguageChange?.('en')} className={`rounded-l-lg border px-2 py-1 text-[10px] font-bold ${language === 'en' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>EN</button><button type="button" onClick={() => onLanguageChange?.('ta')} className={`-ml-px rounded-r-lg border px-2 py-1 text-[10px] font-bold ${language === 'ta' ? 'border-white bg-white text-indigo-700' : 'border-white/30 text-white'}`}>தமிழ்</button></div><ThemeToggle theme={theme} onToggle={onToggleTheme} /></div></div>
-          <h2 className="mt-8 text-2xl font-black">{mode === 'login' ? t('welcomeBack') : mode === 'forgot' ? t('resetPassword') : t('createAccount')}</h2>
-          <p className="mt-1 text-xs text-slate-300">{mode === 'login' ? t('signInHint') : mode === 'forgot' ? t('resetHint') : t('createHint')}</p>
-        </div>
-
-        <div className="rose-gold-line" />
-
-        <form onSubmit={submit} autoComplete="on" className="space-y-3 p-6 stagger-children">
-          {mode === 'register' && <input required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder={t('fullName')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
-          <input type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t('emailAddress')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
-          {mode !== 'forgot' && <input type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder={t('password')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
-          {mode === 'forgot' && <input type="password" required autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={t('newPassword')} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500" />}
-          {mode === 'login' && <label className="flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600" /> {t('rememberEmail')}</label>}
-          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-shake">{error}</p>}
-          <button disabled={isSigningIn} className="login-action motion-button shine-button flex w-full items-center justify-center gap-2 py-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-80">{isSigningIn && !showSuccessFlash ? <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : mode === 'login' ? <LogIn className="h-4 w-4" /> : mode === 'forgot' ? <KeyRound className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}{language === 'ta' ? (mode === 'login' ? 'உள்நுழையவும்' : mode === 'forgot' ? 'கடவுச்சொல்லை மாற்றவும்' : 'கணக்கை உருவாக்கவும்') : (mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Update password' : 'Create account')}</button>
-          {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setError(''); setPassword(''); }} className="w-full text-xs font-semibold text-indigo-600 hover:underline">{t('forgotPassword')}</button>}
-        </form>
-
-        <div className="border-t border-slate-100 px-6 py-4">
-          <div className="flex items-center justify-between text-xs"><span className="text-slate-500">{mode === 'login' ? t('needAccount') : t('alreadyRegistered')}</span><button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setNewPassword(''); }} className="font-bold text-indigo-600 hover:underline">{language === 'ta' ? (mode === 'login' ? 'கணக்கை உருவாக்கவும்' : 'உள்நுழையவும்') : (mode === 'login' ? 'Create account' : 'Sign in')}</button></div>
-        </div>
+    <div className={`auth-page animate-page-enter ${showSuccessFlash ? 'login-success-flash' : ''}`}>
+      <div className="auth-toolbar">
+        <div className="login-language flex"><button type="button" onClick={() => onLanguageChange?.('en')} className={`rounded-l-lg border px-2 py-1 text-[10px] font-bold ${language === 'en' ? 'active' : ''}`}>EN</button><button type="button" onClick={() => onLanguageChange?.('ta')} className={`-ml-px rounded-r-lg border px-2 py-1 text-[10px] font-bold ${language === 'ta' ? 'active' : ''}`}>தமிழ்</button></div>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </div>
+      <main className="auth-frame">
+        <section className="auth-story">
+          <div className="auth-story-top auth-reveal auth-delay-1"><div className="auth-logo">A</div><span>APPCRAFT</span></div>
+          <div className="auth-story-copy"><p className="auth-eyebrow auth-reveal auth-delay-2"><Sparkles className="h-3.5 w-3.5" /> BUILT FOR YOUR NEXT IDEA</p><h1 className="auth-reveal auth-delay-3">Turn your<br /><em>vision</em> into<br />something real.</h1><p className="auth-story-note auth-reveal auth-delay-4">Everything your business needs to look sharper, sell smarter, and grow beautifully.</p></div>
+          <div className="auth-story-footer"><span>01</span><span className="auth-story-rule" /><span>CREATE · CURATE · GROW</span></div>
+        </section>
+        <section className="auth-form-panel"><div className="auth-form-inner auth-reveal auth-delay-2">
+          <div className="auth-form-heading"><p className="auth-kicker">{isForgotten ? 'ACCOUNT RECOVERY' : isRegistering ? 'WELCOME TO APPCRAFT' : 'WELCOME BACK'}</p><h2 key={mode} className="auth-heading-switch">{isForgotten ? t('resetPassword') : isRegistering ? 'Create your account' : 'Sign in to continue'}</h2><p>{isForgotten ? t('resetHint') : isRegistering ? t('createHint') : t('signInHint')}</p></div>
+          <div className="auth-mode-switch" role="tablist" aria-label="Authentication mode"><button type="button" onClick={() => { setMode('login'); setError(''); setNewPassword(''); }} className={!isRegistering && !isForgotten ? 'is-active' : ''}>Sign in</button><button type="button" onClick={() => { setMode('register'); setError(''); setNewPassword(''); }} className={isRegistering ? 'is-active' : ''}>Create account</button></div>
+          <form onSubmit={submit} autoComplete="on" className="auth-form stagger-children">
+            {isRegistering && <label className="auth-field"><span>Full name</span><div><User className="h-4 w-4" /><input required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder={t('fullName')} /></div></label>}
+            <label className="auth-field"><span>Email address</span><div><User className="h-4 w-4" /><input type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t('emailAddress')} /></div></label>
+            {mode !== 'forgot' && <label className="auth-field"><span>{isRegistering ? 'Create password' : 'Password'}</span><div><LockKeyhole className="h-4 w-4" /><input type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder={t('password')} /></div></label>}
+            {isForgotten && <label className="auth-field"><span>New password</span><div><LockKeyhole className="h-4 w-4" /><input type="password" required autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder={t('newPassword')} /></div></label>}
+            {mode === 'login' && <div className="auth-options"><label><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)} className="login-checkbox" /> {t('rememberEmail')}</label><button type="button" onClick={() => { setMode('forgot'); setError(''); setPassword(''); }}>Forgot password?</button></div>}
+            {error && <p className="auth-error animate-shake">{error}</p>}
+            <button disabled={isSigningIn} className="auth-submit motion-button flex w-full items-center justify-center gap-2 py-3 text-sm font-bold disabled:cursor-wait disabled:opacity-80">{isSigningIn && !showSuccessFlash ? <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <>{isForgotten ? <KeyRound className="h-4 w-4" /> : isRegistering ? <UserPlus className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}<span>{language === 'ta' ? (mode === 'login' ? 'உள்நுழையவும்' : mode === 'forgot' ? 'கடவுச்சொல்லை மாற்றவும்' : 'கணக்கை உருவாக்கவும்') : (mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Update password' : 'Create account')}</span><ArrowRight className="h-4 w-4" /></>}</button>
+          </form>
+          {isForgotten ? <button type="button" onClick={() => { setMode('login'); setError(''); setNewPassword(''); }} className="auth-back">Back to sign in</button> : <p className="auth-switch">{isRegistering ? t('alreadyRegistered') : "Don't have an account?"} <button type="button" onClick={() => { setMode(isRegistering ? 'login' : 'register'); setError(''); setNewPassword(''); }}>{isRegistering ? 'Sign in' : 'Create one'}</button></p>}
+          <p className="auth-legal">By continuing, you agree to our <u>Terms of Service</u> and <u>Privacy Policy</u>.</p>
+        </div></section>
+      </main>
     </div>
   );
 }

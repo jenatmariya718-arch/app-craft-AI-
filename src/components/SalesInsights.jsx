@@ -46,6 +46,36 @@ export default function SalesInsights({ products, orders, onBackToDashboard, lan
     .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
   const notSelling = salesByProduct.filter(product => product.quantity === 0);
   const highestQuantity = bestSellers[0]?.quantity || 1;
+  const recentPeriodStart = new Date(now);
+  recentPeriodStart.setDate(now.getDate() - 30);
+  const previousPeriodStart = new Date(now);
+  previousPeriodStart.setDate(now.getDate() - 60);
+  const forecastProducts = salesByProduct.map(product => {
+    const getQuantitySince = startDate => completedOrders.reduce((quantity, order) => {
+      if (new Date(order.timestamp) < startDate) return quantity;
+      return quantity + order.items.reduce((itemQuantity, item) => (
+        item.id === product.id || item.name === product.name ? itemQuantity + (item.quantity || 0) : itemQuantity
+      ), 0);
+    }, 0);
+    const recentQuantity = getQuantitySince(recentPeriodStart);
+    const previousQuantity = completedOrders.reduce((quantity, order) => {
+      const orderDate = new Date(order.timestamp);
+      if (orderDate < previousPeriodStart || orderDate >= recentPeriodStart) return quantity;
+      return quantity + order.items.reduce((itemQuantity, item) => (
+        item.id === product.id || item.name === product.name ? itemQuantity + (item.quantity || 0) : itemQuantity
+      ), 0);
+    }, 0);
+    const trend = previousQuantity ? recentQuantity / previousQuantity : recentQuantity ? 1 : 0;
+    return {
+      ...product,
+      recentQuantity,
+      previousQuantity,
+      projectedQuantity: Math.round(recentQuantity * Math.min(Math.max(trend, 0.5), 1.5))
+    };
+  }).filter(product => product.recentQuantity > 0 || product.previousQuantity > 0);
+  const forecastAscending = [...forecastProducts].sort((a, b) => a.projectedQuantity - b.projectedQuantity);
+  const forecastDescending = [...forecastProducts].sort((a, b) => b.projectedQuantity - a.projectedQuantity);
+  const forecastMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1).toLocaleDateString('en-IN', { month: 'long' });
   const today = new Date();
   const weeklyRevenue = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today);
@@ -104,6 +134,36 @@ export default function SalesInsights({ products, orders, onBackToDashboard, lan
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">Best-selling product</p><p className="mt-1 text-sm font-bold text-slate-800">{bestSellers[0]?.name || 'No completed sales yet'}</p><p className="text-[10px] text-slate-500">{bestSellers[0] ? `${bestSellers[0].quantity} units sold` : ''}</p></div>
         <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-amber-600">Least-selling product</p><p className="mt-1 text-sm font-bold text-slate-800">{notSelling[0]?.name || salesByProduct.filter(product => product.quantity > 0).sort((a, b) => a.quantity - b.quantity)[0]?.name || 'No products yet'}</p><p className="text-[10px] text-slate-500">{notSelling[0] ? 'No completed sales' : 'Lowest completed sales'}</p></div>
       </div>
+
+      <section className="rounded-xl border border-sky-100 bg-white shadow-sm">
+        <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><CalendarDays className="h-4 w-4 text-sky-600" /> Next month forecast</h2>
+            <p className="text-[10px] text-slate-500">Based on completed sales from the last 60 days</p>
+          </div>
+          <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-700">{forecastMonth}</span>
+        </div>
+        {forecastProducts.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">Complete a few customer orders to see next-month product predictions.</div>
+        ) : (
+          <div className="grid gap-4 p-5 md:grid-cols-2">
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4">
+              <div className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-600" /><h3 className="text-xs font-bold text-emerald-800">Likely to sell more</h3></div>
+              <p className="mt-1 text-[10px] text-slate-500">Keep stock ready for next month</p>
+              <div className="mt-4 space-y-3">
+                {forecastDescending.slice(0, 3).map(product => <div key={product.id} className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-xs font-bold text-slate-800">{product.name}</span><span className="flex-shrink-0 text-[10px] font-bold text-emerald-700">~{product.projectedQuantity} units</span></div>)}
+              </div>
+            </div>
+            <div className="rounded-xl border border-amber-100 bg-amber-50/40 p-4">
+              <div className="flex items-center gap-2"><TrendingDown className="h-4 w-4 text-amber-600" /><h3 className="text-xs font-bold text-amber-800">Likely to sell less</h3></div>
+              <p className="mt-1 text-[10px] text-slate-500">Consider a promotion or smaller restock</p>
+              <div className="mt-4 space-y-3">
+                {forecastAscending.slice(0, 3).map(product => <div key={product.id} className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-xs font-bold text-slate-800">{product.name}</span><span className="flex-shrink-0 text-[10px] font-bold text-amber-700">~{product.projectedQuantity} units</span></div>)}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="overflow-hidden rounded-xl border border-indigo-100 bg-white shadow-sm">
         <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">

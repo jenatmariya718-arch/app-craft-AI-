@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Bell, Check, Clock3, CreditCard, LogIn, LogOut, PackageCheck, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bell, Check, Clock3, CreditCard, LogIn, LogOut, PackageCheck, X } from 'lucide-react';
 import { formatINR } from '../utils/currency';
 import { translate } from '../i18n';
 import { apiUrl } from '../utils/api';
@@ -23,6 +23,7 @@ export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, 
       .catch(() => {});
   }, [attendanceKey, businessId, staffUser.email]);
   const updateStatus = (order, status) => onUpdateOrder(order.id, status);
+  const staffEmail = staffUser.email.trim().toLowerCase();
   const toggleAttendance = () => {
     const nextClockedIn = !clockedIn;
     fetch(apiUrl(`/api/stores/${businessId}/attendance/${encodeURIComponent(staffUser.email)}`), {
@@ -30,20 +31,30 @@ export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, 
     }).then(response => response.ok && setClockedIn(nextClockedIn)).catch(() => {});
   };
   const pendingOrders = orders.filter(order => order.status !== 'completed').length;
-  const completedOrders = orders.filter(order => order.status === 'completed').length;
-  const completedRevenue = orders.filter(order => order.status === 'completed').reduce((total, order) => total + (order.totalAmount || 0), 0);
+  const completedByStaff = orders.filter(order => order.status === 'completed' && order.completedBy?.toLowerCase() === staffEmail);
+  const completedOrders = completedByStaff.length;
+  const completedRevenue = completedByStaff.reduce((total, order) => total + (order.totalAmount || 0), 0);
   const today = new Date().toDateString();
-  const todayRevenue = orders.filter(order => order.status === 'completed' && new Date(order.timestamp).toDateString() === today).reduce((total, order) => total + (order.totalAmount || 0), 0);
+  const completedToday = completedByStaff.filter(order => new Date(order.timestamp).toDateString() === today);
+  const todayRevenue = completedToday.reduce((total, order) => total + (order.totalAmount || 0), 0);
+  const salesHistogram = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    const value = completedByStaff.filter(order => new Date(order.timestamp).toDateString() === date.toDateString()).reduce((total, order) => total + (order.totalAmount || 0), 0);
+    return { label: date.toLocaleDateString([], { weekday: 'short' }), value };
+  });
+  const maxHistogramValue = Math.max(...salesHistogram.map(item => item.value), 1);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <PackageCheck className="h-5 w-5 text-indigo-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t('staffDesk')}</h1>
+            <BarChart3 className="h-5 w-5 text-indigo-600" />
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Staff Sales Dashboard</h1>
           </div>
-          <p className="mt-1 text-sm text-slate-500">{t('acceptProgress')}</p>
+          <p className="mt-1 text-sm text-slate-500">Your completed sales, credits, and active orders.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={toggleAttendance} className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-sm ${clockedIn ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}>
@@ -56,13 +67,30 @@ export default function StaffOrders({ orders, onUpdateOrder, onBackToDashboard, 
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-6">
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase text-slate-400">{t('status')}</p><p className={`mt-1 text-sm font-bold ${clockedIn ? 'text-emerald-600' : 'text-slate-500'}`}>{clockedIn ? 'Clocked in' : t('offShift')}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase text-slate-400">{t('openOrders')}</p><p className="mt-1 text-xl font-black text-slate-900">{pendingOrders}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase text-slate-400">{t('completedToday')}</p><p className="mt-1 text-xl font-black text-slate-900">{completedOrders}</p></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase text-slate-400">{t('completedToday')}</p><p className="mt-1 text-xl font-black text-slate-900">{completedToday.length}</p></div>
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4"><p className="text-[10px] font-bold uppercase text-emerald-600">{t('todaySales')}</p><p className="mt-1 text-sm font-black text-slate-900">{formatINR(todayRevenue)}</p></div>
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4"><p className="text-[10px] font-bold uppercase text-indigo-600">{t('totalSalesLabel')}</p><p className="mt-1 text-sm font-black text-slate-900">{formatINR(completedRevenue)}</p></div>
+        <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-4"><p className="text-[10px] font-bold uppercase text-violet-600">Credits</p><p className="mt-1 text-xl font-black text-slate-900">{completedOrders}</p></div>
       </div>
+
+      <section className="rounded-xl border border-rose-100 bg-gradient-to-br from-white to-rose-50/60 p-5 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div><h2 className="text-sm font-black text-slate-900">My sales histogram</h2><p className="mt-1 text-[10px] text-slate-500">Completed sales from the last 7 days</p></div>
+          <BarChart3 className="h-5 w-5 text-rose-500" />
+        </div>
+        <div className="mt-5 flex h-44 items-end justify-between gap-2 border-b border-rose-100 px-1">
+          {salesHistogram.map(item => (
+            <div key={item.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+              <span className="text-[9px] font-bold text-slate-500">{item.value ? formatINR(item.value) : '-'}</span>
+              <div className="staff-sales-bar w-full max-w-10 rounded-t-lg" style={{ height: `${Math.max(item.value ? 10 : 3, (item.value / maxHistogramValue) * 100)}%` }} />
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-indigo-500">Owner</p><p className="mt-1 text-sm font-bold text-slate-800">{ownerName}</p></div>

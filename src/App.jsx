@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { 
   LayoutDashboard, 
+  Bell,
   Sparkles, 
   UploadCloud, 
   ShoppingBag, 
@@ -9,20 +10,28 @@ import {
   TrendingUp,
   MessageSquare,
   BarChart3,
+  QrCode,
   UserCog,
   Store,
   UserRound,
-  LogOut
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings
 } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import ChatbotJen from './components/ChatbotJen';
 import MenuAppGenerator from './components/MenuAppGenerator';
 import CustomerStorefront from './components/CustomerStorefront';
 import WebsiteBuilder from './components/WebsiteBuilder';
+import QRCodeModule from './components/QRCodeModule';
 import SalesInsights from './components/SalesInsights';
 import StaffOrders from './components/StaffOrders';
 import StaffManagement from './components/StaffManagement';
+import ProductCatalog from './components/ProductCatalog';
+import CustomerDirectory from './components/CustomerDirectory';
 import AuthScreen from './components/AuthScreen';
+import SplashScreen from './components/SplashScreen';
 import ThemeToggle from './components/ThemeToggle';
 import { LANGUAGES, getLanguage, translate } from './i18n';
 import { apiUrl } from './utils/api';
@@ -80,6 +89,8 @@ const getBusinessAnalytics = orders => {
 
 export default function App() {
   const [activeView, setActiveView] = useState('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
   const [language, setLanguage] = useState(getLanguage);
   const [theme, setTheme] = useState(getInitialTheme);
   const t = key => translate(language, key);
@@ -270,6 +281,7 @@ export default function App() {
   };
 
   const handleUpdateOrder = (orderId, status) => {
+    const completedBy = status === 'completed' ? currentUser?.email?.trim().toLowerCase() || null : null;
     setOrders(prev => {
       const nextOrders = prev.map(order => {
         if (order.id !== orderId) return order;
@@ -280,7 +292,7 @@ export default function App() {
           ...current,
           revenue: isCompleted ? current.revenue + order.totalAmount : Math.max(0, current.revenue - order.totalAmount)
         }));
-        return { ...order, status };
+        return { ...order, status, completedBy };
       });
       return nextOrders;
     });
@@ -288,7 +300,7 @@ export default function App() {
     fetch(apiUrl(`/api/stores/${businessId}/orders/${encodeURIComponent(orderId)}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ status, completedBy })
     }).catch(() => setBackendAvailable(false));
   };
 
@@ -371,6 +383,10 @@ export default function App() {
     setStaffAccounts(prev => prev.filter(account => account.email !== staffEmail));
   };
 
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
   if (publicBusinessId) {
     if (publicStoreError) return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center text-sm text-slate-600">{publicStoreError}</div>;
     if (!publicStore) return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading store...</div>;
@@ -385,21 +401,24 @@ export default function App() {
     <div className="app-shell flex h-screen bg-slate-50 overflow-hidden font-sans">
       
       {/* Sidebar Navigation */}
-      <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 text-slate-300 border-r border-slate-800">
+      <aside className={`sidebar-shell hidden md:flex md:flex-col bg-slate-900 text-slate-300 border-r border-slate-800 ${sidebarCollapsed ? 'sidebar-collapsed md:w-[78px]' : 'md:w-64'}`}>
         
         {/* Logo / Brand header */}
-        <div className="flex h-16 items-center px-6 border-b border-slate-800 space-x-2.5">
-          <div className="appcraft-mark flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md">
+        <div className="sidebar-brand flex h-16 items-center px-6 border-b border-slate-800 space-x-2.5">
+          <div className="appcraft-mark portal-brand-mark relative flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md">
             <Sparkles className="h-5 w-5 animate-pulse-slow" />
           </div>
-          <div>
+          <div className="sidebar-brand-copy">
             <h1 className="font-extrabold text-sm text-white tracking-tight leading-none">Jen AI</h1>
             <span className="text-[10px] text-slate-500 font-semibold mt-0.5 block">Merchant Portal</span>
           </div>
+          <button type="button" onClick={() => setSidebarCollapsed(value => !value)} className="sidebar-collapse-button ml-auto" title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 space-y-1.5 px-4 py-6">
+        <nav className="sidebar-nav flex-1 space-y-1.5 px-4 py-6">
           {role === 'owner' && <>
           <button
             onClick={() => setActiveView('dashboard')}
@@ -410,7 +429,7 @@ export default function App() {
             }`}
           >
             <LayoutDashboard className="h-4.5 w-4.5" />
-            <span>{t('dashboard')}</span>
+            <span className="sidebar-label">{t('dashboard')}</span>
           </button>
 
           <button
@@ -422,7 +441,7 @@ export default function App() {
             }`}
           >
             <UploadCloud className="h-4.5 w-4.5" />
-            <span>{t('photoApp')}</span>
+            <span className="sidebar-label">{t('photoApp')}</span>
           </button>
 
           <button
@@ -435,7 +454,7 @@ export default function App() {
           >
             <div className="flex items-center space-x-3">
               <ShoppingBag className="h-4.5 w-4.5" />
-              <span>{t('storefront')}</span>
+              <span className="sidebar-label">{t('storefront')}</span>
             </div>
             <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-950"></span>
           </button>
@@ -450,11 +469,23 @@ export default function App() {
           >
             <div className="flex items-center space-x-3">
               <Globe className="h-4.5 w-4.5" />
-              <span>{t('website')}</span>
+              <span className="sidebar-label">{t('website')}</span>
             </div>
             {hasGeneratedWebsite && (
               <span className="h-2 w-2 rounded-full bg-indigo-500 ring-2 ring-indigo-950"></span>
             )}
+          </button>
+
+          <button
+            onClick={() => setActiveView('qr-code')}
+            className={`flex w-full items-center space-x-3 rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-all ${
+              activeView === 'qr-code'
+                ? 'bg-indigo-600 text-white shadow'
+                : 'hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <QrCode className="h-4.5 w-4.5" />
+            <span className="sidebar-label">{language === 'ta' ? 'QR Code உருவாக்கி' : 'QR Code Generator'}</span>
           </button>
 
           <button
@@ -466,7 +497,23 @@ export default function App() {
             }`}
           >
             <BarChart3 className="h-4.5 w-4.5" />
-            <span>{t('sales')}</span>
+            <span className="sidebar-label">{t('sales')}</span>
+          </button>
+
+          <button
+            onClick={() => document.querySelector('.voice-assistant-trigger')?.click()}
+            className="sidebar-ai-item flex w-full items-center justify-between rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-all"
+          >
+            <div className="flex items-center space-x-3"><span className="sidebar-ai-orb"><Sparkles className="h-3.5 w-3.5" /></span><span className="sidebar-label">AI Mentor</span></div>
+            <span className="sidebar-ai-badge">AI</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('staff-orders')}
+            className="flex w-full items-center justify-between rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-all"
+          >
+            <div className="flex items-center space-x-3"><Bell className="h-4.5 w-4.5" /><span className="sidebar-label">Notifications</span></div>
+            {newOrderNotification && <span className="sidebar-notification-badge">1</span>}
           </button>
 
           {role === 'owner' && <button
@@ -474,7 +521,7 @@ export default function App() {
             className={`flex w-full items-center space-x-3 rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-all ${activeView === 'staff-management' ? 'bg-indigo-600 text-white shadow' : 'hover:bg-slate-800 hover:text-white'}`}
           >
             <UserCog className="h-4.5 w-4.5" />
-            <span>{t('staffManagement')}</span>
+            <span className="sidebar-label">{t('staffManagement')}</span>
           </button>}
 
           </>}
@@ -484,7 +531,7 @@ export default function App() {
             className={`flex w-full items-center space-x-3 rounded-xl px-4 py-2.5 text-xs font-semibold tracking-wide transition-all ${activeView === 'staff-orders' ? 'bg-indigo-600 text-white shadow' : 'hover:bg-slate-800 hover:text-white'}`}
           >
             <UserCog className="h-4.5 w-4.5" />
-            <span>{t('staffOrders')}</span>
+            <span className="sidebar-label">Staff Sales Dashboard</span>
           </button>}
 
           {role === 'customer' && (
@@ -496,10 +543,13 @@ export default function App() {
         </nav>
 
         {/* Sidebar Footer info */}
-        <div className="p-4 border-t border-slate-800 text-[10px] text-slate-500 space-y-1">
-          <p>Logged in: {currentUser.name} · {role === 'owner' ? 'Business Owner' : 'Staff'}</p>
-          <button onClick={handleSignOut} className="text-indigo-300 hover:text-white">{t('signOut')}</button>
-          <p>Powered by Google Antigravity</p>
+        <div className="sidebar-profile-wrap p-3 border-t border-slate-800">
+          <div className="sidebar-profile">
+            <div className="sidebar-profile-avatar"><UserRound className="h-4 w-4" /></div>
+            <div className="sidebar-profile-copy min-w-0"><p className="truncate text-[10px] font-bold text-white">{currentUser.name}</p><p className="truncate text-[9px] text-slate-400">{role === 'owner' ? 'Small Business Owner' : 'Staff member'}</p></div>
+            <Settings className="sidebar-profile-settings h-3.5 w-3.5 text-slate-500" />
+          </div>
+          <button onClick={handleSignOut} className="sidebar-signout mt-2 w-full text-left text-[10px] text-indigo-300 hover:text-white">{t('signOut')}</button>
         </div>
       </aside>
 
@@ -560,9 +610,15 @@ export default function App() {
             <Dashboard 
               stats={{ ...stats, ...getBusinessAnalytics(orders) }}
               orders={orders}
+              staff={staffAccounts}
               products={products}
               onTriggerUpload={() => setActiveView('photo-upload')}
               onOpenStorefront={() => setActiveView('customer-store')}
+              onOpenSalesInsights={() => setActiveView('sales-insights')}
+              onOpenOrders={() => setActiveView('staff-orders')}
+              onOpenProducts={() => setActiveView('products')}
+              onOpenCustomers={() => setActiveView('customers')}
+              onTriggerWebsite={handleTriggerWebsite}
               hasGeneratedApp={hasGeneratedApp}
               hasGeneratedWebsite={hasGeneratedWebsite}
               onOpenWebsitePreview={() => setActiveView('website-builder')}
@@ -581,10 +637,29 @@ export default function App() {
             />
           )}
 
+          {activeView === 'products' && role === 'owner' && (
+            <ProductCatalog
+              products={products}
+              onSaveProducts={handleSaveProducts}
+              onBackToDashboard={() => setActiveView('dashboard')}
+              language={language}
+            />
+          )}
+
+          {activeView === 'customers' && role === 'owner' && (
+            <CustomerDirectory
+              businessId={businessId}
+              onBackToDashboard={() => setActiveView('dashboard')}
+              language={language}
+            />
+          )}
+
           {(activeView === 'customer-store' || role === 'customer') && (
             <CustomerStorefront 
+              businessId={businessId}
               products={products}
               storeName={generatedWebsiteName || SHOP_TYPE_NAMES[websiteType] || 'Daily Harvest Grocery'}
+              websiteConfig={websiteConfig}
               onPlaceOrder={handlePlaceOrder}
               onBackToDashboard={() => { setActiveView('dashboard'); }}
               guestMode={role === 'customer'}
@@ -634,6 +709,15 @@ export default function App() {
               onSaveWebsite={handleSaveWebsite}
               onBackToDashboard={() => setActiveView('dashboard')}
               businessId={businessId}
+              language={language}
+            />
+          )}
+
+          {activeView === 'qr-code' && role === 'owner' && (
+            <QRCodeModule
+              businessId={businessId}
+              storeName={generatedWebsiteName || SHOP_TYPE_NAMES[websiteType] || 'Daily Harvest Grocery'}
+              onBackToDashboard={() => setActiveView('dashboard')}
               language={language}
             />
           )}

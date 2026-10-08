@@ -3,6 +3,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const OpenAI = require('openai');
 const { toFile } = require('openai/uploads');
 const {
@@ -63,6 +64,32 @@ app.get('/api/health', (_request, response) => {
 	response.json({ ok: true, configured: Boolean(client || sarvamApiKey), database: databasePath });
 });
 
+app.post('/api/generate-product-image', async (request, response) => {
+	if (!client) {
+		response.status(503).json({ error: 'OPENAI_API_KEY is not configured on the backend.' });
+		return;
+	}
+	const productName = String(request.body?.name || '').trim();
+	const category = String(request.body?.category || 'store product').trim();
+	if (!productName) {
+		response.status(400).json({ error: 'Product name is required.' });
+		return;
+	}
+	try {
+		const image = await client.images.generate({
+			model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
+			prompt: `Create an accurate photorealistic ecommerce product photo of exactly ${productName}. Category: ${category}. Show one clearly recognizable product centered on a clean white studio background. No text, labels, people, or logos.`,
+			size: '1024x1024'
+		});
+		const base64Image = image.data?.[0]?.b64_json;
+		if (!base64Image) throw new Error('Image provider returned no image data.');
+		response.json({ image: `data:image/png;base64,${base64Image}` });
+	} catch (error) {
+		console.error('Product image generation failed:', error.message);
+		response.status(502).json({ error: 'The product image could not be generated.' });
+	}
+});
+
 app.get('/api/stores/:businessId', (request, response) => {
 	const store = readStore(request.params.businessId);
 	if (!store) {
@@ -116,8 +143,12 @@ app.patch('/api/stores/:businessId/orders/:orderId', (request, response) => {
 		response.status(400).json({ error: 'A valid order status is required.' });
 		return;
 	}
-	database.prepare('UPDATE orders SET status = ? WHERE business_id = ? AND id = ?').run(request.body.status, businessId, request.params.orderId);
+		const completedBy = request.body.status === 'completed'
+			? String(request.body.completedBy || '').trim().toLowerCase() || null
+			: null;
+		database.prepare('UPDATE orders SET status = ?, completed_by = ? WHERE business_id = ? AND id = ?').run(request.body.status, completedBy, businessId, request.params.orderId);
 	order.status = request.body.status;
+		order.completedBy = completedBy;
 	response.json({ order });
 });
 
@@ -214,6 +245,16 @@ app.post('/api/stores/:businessId/customers/auth', (request, response) => {
 		return;
 	}
 	response.json({ customer });
+});
+
+app.get('/api/stores/:businessId/customers', (request, response) => {
+	const customers = database.prepare(`SELECT customers.email, customers.name, customers.phone,
+		COUNT(orders.id) AS ordersCount,
+		COALESCE(SUM(CASE WHEN orders.status = 'completed' THEN orders.total_amount ELSE 0 END), 0) AS totalSpent
+		FROM customers LEFT JOIN orders ON orders.business_id = customers.business_id AND orders.customer_name = customers.name
+		WHERE customers.business_id = ?
+		GROUP BY customers.id ORDER BY customers.name`).all(request.params.businessId);
+	response.json({ customers });
 });
 
 app.get('/api/stores/:businessId/attendance/:email', (request, response) => {

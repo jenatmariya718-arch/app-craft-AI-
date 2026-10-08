@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { formatINR } from '../utils/currency';
-import { MessageSquare, Mic, MicOff, Send, X, Volume2, VolumeX, Sparkles, HelpCircle } from 'lucide-react';
+import { Mic, MicOff, Send, X, Volume2, VolumeX, Sparkles, HelpCircle } from 'lucide-react';
 import { apiUrl } from '../utils/api';
 
 const bilingual = (english, tamil) => `${english}\n\nதமிழ்: ${tamil}`;
@@ -13,6 +13,13 @@ const getLocalizedText = (text, language) => {
     .replace(/^(English response|English|தமிழ் பதில்|Tamil response|Tamil)\s*:?\s*/i, '')
     .trim();
   return cleanLabel(language === 'ta' ? tamil : english);
+};
+
+const getOpeningGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return bilingual("Good morning! I'm Jen. How can I help you?", 'காலை வணக்கம்! நான் Jen. உங்களுக்கு எப்படி உதவலாம்?');
+  if (hour < 17) return bilingual("Good afternoon! I'm Jen. How can I help you?", 'மதிய வணக்கம்! நான் Jen. உங்களுக்கு எப்படி உதவலாம்?');
+  return bilingual("Good evening! I'm Jen. How can I help you?", 'மாலை வணக்கம்! நான் Jen. உங்களுக்கு எப்படி உதவலாம்?');
 };
 
 const getLocalFallback = (text, merchantStats, activeView) => getGeneralResponse(text, merchantStats, activeView);
@@ -83,12 +90,15 @@ export default function ChatbotJen({
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
   const [isMuted, setIsMuted] = useState(false);
   const [chatLanguage, setChatLanguage] = useState('ta');
   const messagesEndRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const recognitionRef = useRef(null);
+  const finalTranscriptRef = useRef('');
+  const recognitionErrorRef = useRef('');
   const messageSequenceRef = useRef(1);
 
   useEffect(() => {
@@ -158,7 +168,22 @@ export default function ChatbotJen({
     speakNext(0);
   };
 
-  const addMessage = (sender, text) => {
+  const speakOpeningGreeting = text => {
+    if (isMuted) return;
+    if (!('speechSynthesis' in window)) {
+      speak(text);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text.split('தமிழ்:')[0].trim());
+    utterance.lang = 'en-US';
+    utterance.rate = 0.95;
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find(voice => voice.lang?.toLowerCase().startsWith('en')) || null;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const addMessage = (sender, text, { shouldSpeak = true } = {}) => {
     const newMsg = {
       id: `${Date.now()}-${messageSequenceRef.current++}`,
       sender,
@@ -166,7 +191,7 @@ export default function ChatbotJen({
       timestamp: new Date()
     };
     setMessages(prev => [...prev, newMsg]);
-    if (sender === 'jen') {
+    if (sender === 'jen' && shouldSpeak) {
       speak(text);
     }
   };
@@ -188,12 +213,66 @@ export default function ChatbotJen({
   const toggleListening = () => {
     if (isListening) {
       recognitionRef.current?.stop();
-      mediaRecorderRef.current?.stop();
+      if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
+      return;
+    }
+
+    setVoiceTranscript('');
+    finalTranscriptRef.current = '';
+    recognitionErrorRef.current = '';
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = chatLanguage === 'ta' ? 'ta-IN' : 'en-IN';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = event => {
+        let transcript = '';
+        let finalTranscript = '';
+        for (let index = 0; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          transcript += result[0].transcript;
+          if (result.isFinal) finalTranscript += `${result[0].transcript} `;
+        }
+        finalTranscriptRef.current = finalTranscript;
+        setVoiceTranscript(transcript.trim());
+      };
+      recognition.onerror = event => {
+        if (event.error === 'aborted') return;
+        recognitionErrorRef.current = event.error;
+        console.warn('[Jen voice] speech recognition failed', event.error);
+      };
+      recognition.onend = () => {
+        recognitionRef.current = null;
+        setIsListening(false);
+        const transcript = finalTranscriptRef.current.trim();
+        if (transcript) {
+          handleSend(transcript);
+          return;
+        }
+        const error = recognitionErrorRef.current;
+        const message = error === 'not-allowed' || error === 'service-not-allowed'
+          ? bilingual('Microphone access is blocked. Allow microphone access for this site in your browser settings, then try again.', 'Microphone அணுகல் தடுக்கப்பட்டுள்ளது. Browser settings-ல் இந்த site-க்கு microphone அனுமதி வழங்கி மீண்டும் முயற்சிக்கவும்.')
+          : bilingual('I could not hear any words. Check your microphone, speak clearly, and try again.', 'எந்த வார்த்தைகளையும் கேட்க முடியவில்லை. Microphone-ஐ சரிபார்த்து, தெளிவாகப் பேசி மீண்டும் முயற்சிக்கவும்.');
+        addMessage('jen', message);
+      };
+
+      recognitionRef.current = recognition;
+      try {
+        recognition.start();
+        setIsListening(true);
+      } catch (error) {
+        recognitionRef.current = null;
+        setIsListening(false);
+        console.error('Could not start speech recognition', error);
+        addMessage('jen', bilingual('Speech recognition could not start. Check microphone permissions and try again.', 'குரல் அறிதலைத் தொடங்க முடியவில்லை. Microphone அனுமதியைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'));
+      }
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      addMessage('jen', bilingual('Voice recording is not supported in this browser. Use the latest Chrome or Safari, or type your message.', 'இந்த browser-ல் குரல் பதிவு ஆதரிக்கப்படவில்லை. Latest Chrome அல்லது Safari பயன்படுத்தவும் அல்லது செய்தியைத் தட்டச்சு செய்யவும்.'));
+      addMessage('jen', bilingual('Voice recognition is not supported in this browser. Use the latest Chrome or Safari, or type your message.', 'இந்த browser-ல் குரல் அறிதல் ஆதரிக்கப்படவில்லை. Latest Chrome அல்லது Safari பயன்படுத்தவும் அல்லது செய்தியைத் தட்டச்சு செய்யவும்.'));
       return;
     }
 
@@ -209,39 +288,33 @@ export default function ChatbotJen({
           stream.getTracks().forEach(track => track.stop());
           setIsListening(false);
           const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-          console.info('[Jen voice] recording complete', {
-            mimeType: audioBlob.type,
-            bytes: audioBlob.size,
-            language: chatLanguage === 'ta' ? 'ta-IN' : 'en-IN'
-          });
+          if (!audioBlob.size) {
+            addMessage('jen', bilingual('No audio was recorded. Check your microphone and try again.', 'குரல் பதிவு ஆகவில்லை. Microphone-ஐ சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'));
+            return;
+          }
           const reader = new FileReader();
           reader.onloadend = async () => {
             try {
-              console.info('[Jen voice] sending transcription request', {
-                mimeType: audioBlob.type,
-                base64Chars: typeof reader.result === 'string' ? reader.result.length : 0,
-                language: chatLanguage === 'ta' ? 'ta-IN' : 'en-IN'
-              });
               const response = await fetch(apiUrl('/api/transcribe'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ audio: reader.result, mimeType: audioBlob.type, language: chatLanguage === 'ta' ? 'ta-IN' : 'en-IN' })
               });
-              console.info('[Jen voice] transcription response', { status: response.status, ok: response.ok });
               const data = await response.json();
               if (!response.ok) throw new Error(data.error || `Transcription failed (${response.status})`);
-              console.info('[Jen voice] transcription result', { textChars: data.text?.length || 0 });
-              if (data.text) {
+              if (data.text?.trim()) {
+                setVoiceTranscript(data.text.trim());
                 handleSend(data.text.trim());
+              } else {
+                addMessage('jen', bilingual('I could not hear any words. Speak clearly and try again.', 'எந்த வார்த்தைகளையும் கேட்க முடியவில்லை. தெளிவாகப் பேசி மீண்டும் முயற்சிக்கவும்.'));
               }
-              else addMessage('jen', bilingual('No words were detected. Please speak closer to the microphone and try again.', 'எந்த வார்த்தைகளும் கண்டறியப்படவில்லை. Microphone அருகில் தெளிவாகப் பேசி மீண்டும் முயற்சிக்கவும்.'));
             } catch (error) {
               console.error('Voice transcription failed', error);
-              const errorMessage = error.message?.includes('OPENAI_API_KEY')
-                ? bilingual('Voice transcription is not configured. Add OPENAI_API_KEY to backend/.env and restart the Jen backend.', 'Voice transcription அமைக்கப்படவில்லை. backend/.env கோப்பில் OPENAI_API_KEY சேர்த்து Jen backend-ஐ மீண்டும் தொடங்கவும்.')
+              const errorMessage = error.message?.includes('configured')
+                ? bilingual('Voice transcription is not configured on the backend. Configure a speech transcription provider and restart the backend.', 'Backend-ல் குரல் அறிதல் அமைக்கப்படவில்லை. Speech transcription provider-ஐ அமைத்து backend-ஐ மீண்டும் தொடங்கவும்.')
                 : error.message === 'Failed to fetch'
                   ? bilingual('Jen backend is not running. Start it with `cd backend && npm start`, then try again.', 'Jen backend இயங்கவில்லை. `cd backend && npm start` கட்டளையை இயக்கி மீண்டும் முயற்சிக்கவும்.')
-                  : bilingual('Voice transcription failed. Check the browser console and backend terminal for the exact error, then try again.', 'Voice transcription தோல்வியடைந்தது. சரியான பிழைக்கு browser console மற்றும் backend terminal-ஐ சரிபார்த்து மீண்டும் முயற்சிக்கவும்.');
+                  : bilingual('Voice transcription failed. Check microphone access and try again.', 'குரல் அறிதல் தோல்வியடைந்தது. Microphone அணுகலைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.');
               addMessage('jen', errorMessage);
             }
           };
@@ -436,27 +509,33 @@ export default function ChatbotJen({
       {!isOpen && (
         <button
           onClick={() => {
+            const greeting = getOpeningGreeting();
             setIsOpen(true);
-            speak(bilingual("Hi, I'm Jen. How can I help you?", 'வணக்கம், நான் உங்கள் Jen. நான் உங்களுக்கு எப்படி உதவலாம்?'));
+            addMessage('jen', greeting, { shouldSpeak: false });
+            speakOpeningGreeting(greeting);
           }}
-          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 motion-button animate-float"
+          className="voice-assistant-trigger fixed bottom-4 right-4 z-50 flex h-16 w-16 items-center justify-center rounded-full text-white focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2 motion-button animate-float sm:bottom-6 sm:right-6 sm:h-20 sm:w-20"
+          aria-label="Open Jen AI mentor"
+          title="Ask Jen AI mentor"
         >
-          <div className="relative">
-            <MessageSquare className="h-6 w-6" />
-            <span className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold animate-pulse text-white">1</span>
+          <div className="voice-assistant-logo relative flex h-11 w-11 items-center justify-center rounded-full">
+            <Sparkles className="h-6 w-6 animate-pulse-slow" strokeWidth={1.8} />
+            <span className="voice-orb-typing absolute -right-3 -top-2 flex h-5 items-center gap-0.5 rounded-full px-1.5" aria-hidden="true">
+              <i /><i /><i />
+            </span>
           </div>
         </button>
       )}
 
       {/* Main Chat Interface */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex h-[500px] w-96 flex-col rounded-2xl border border-slate-100 bg-white shadow-2xl overflow-hidden animate-fade-in-up">
+        <div className="fixed bottom-3 right-6 z-50 flex h-[500px] w-96 flex-col rounded-2xl border border-slate-100 bg-white shadow-2xl overflow-hidden animate-fade-in-up">
           
           {/* Header */}
           <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-white">
             <div className="flex items-center space-x-3">
               <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 ring-2 ring-white/20">
-                <Sparkles className="h-5 w-5 text-yellow-300 animate-pulse-slow" />
+                <Mic className="h-5 w-5 text-cyan-200 animate-pulse-slow" />
                 <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border border-white"></span>
               </div>
               <div>
@@ -557,6 +636,22 @@ export default function ChatbotJen({
 
           {/* Input Panel */}
           <div className="border-t border-slate-100 p-3 bg-white">
+            {isListening && (
+              <div className="mb-3 space-y-2">
+                <div className="voice-stage">
+                  <span className="voice-ripple" />
+                  <span className="voice-ripple voice-ripple-delay" />
+                  <div className="voice-core" aria-hidden="true"><MicOff className="h-5 w-5" /></div>
+                  <div className="voice-wave" aria-hidden="true">
+                    {[1, 2, 3, 4, 5, 6, 7].map(index => <span key={index} />)}
+                  </div>
+                </div>
+                <div className="voice-transcript rounded-xl px-3 py-2 text-xs text-rose-800">
+                  <span className="font-bold">Live transcript</span>
+                  <p className="mt-1 min-h-4 leading-relaxed">{voiceTranscript || 'Listening for your next instruction...'}</p>
+                </div>
+              </div>
+            )}
             <div className="flex items-center space-x-2">
               <button
                 type="button"

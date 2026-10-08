@@ -53,6 +53,7 @@ database.exec(`
     timestamp TEXT NOT NULL,
     payment_method TEXT NOT NULL DEFAULT 'cash',
     status TEXT NOT NULL DEFAULT 'pending',
+    completed_by TEXT,
     items_json TEXT NOT NULL,
     PRIMARY KEY (business_id, id)
   );
@@ -63,6 +64,12 @@ database.exec(`
     PRIMARY KEY (business_id, staff_email)
   );
 `);
+
+try {
+  database.exec('ALTER TABLE orders ADD COLUMN completed_by TEXT');
+} catch (error) {
+  if (!String(error.message).includes('duplicate column name')) throw error;
+}
 
 const hashPassword = password => crypto.scryptSync(password, crypto.randomBytes(16), 64).toString('hex');
 const verifyPassword = (password, storedHash) => {
@@ -106,7 +113,7 @@ const readStore = businessId => {
   const store = database.prepare('SELECT business_id AS businessId, shop_name AS shopName, owner_name AS ownerName, website_json FROM stores WHERE business_id = ?').get(businessId);
   if (!store) return null;
   const products = database.prepare('SELECT id, name, category, price, stock FROM products WHERE business_id = ? ORDER BY rowid').all(businessId);
-  const orders = database.prepare('SELECT id, customer_name AS customerName, customer_phone AS customerPhone, total_amount AS totalAmount, timestamp, payment_method AS paymentMethod, status, items_json FROM orders WHERE business_id = ? ORDER BY timestamp DESC').all(businessId).map(order => ({ ...order, items: JSON.parse(order.items_json) }));
+  const orders = database.prepare('SELECT id, customer_name AS customerName, customer_phone AS customerPhone, total_amount AS totalAmount, timestamp, payment_method AS paymentMethod, status, completed_by AS completedBy, items_json FROM orders WHERE business_id = ? ORDER BY timestamp DESC').all(businessId).map(order => ({ ...order, items: JSON.parse(order.items_json) }));
   return { businessId: store.businessId, shopName: store.shopName, ownerName: store.ownerName, website: store.website_json ? JSON.parse(store.website_json) : null, products, orders };
 };
 

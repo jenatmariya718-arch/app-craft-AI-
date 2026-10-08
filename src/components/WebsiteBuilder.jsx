@@ -37,13 +37,15 @@ const COLOR_THEMES = [
   { name: 'Berry Pop', bg: 'from-fuchsia-500 to-pink-700', text: 'text-fuchsia-600', hoverBg: 'hover:bg-fuchsia-700', activeBg: 'bg-fuchsia-600', badgeBg: 'bg-fuchsia-50 border-fuchsia-100 text-fuchsia-700' },
   { name: 'Citrus Leaf', bg: 'from-lime-500 to-green-700', text: 'text-green-600', hoverBg: 'hover:bg-green-700', activeBg: 'bg-green-600', badgeBg: 'bg-green-50 border-green-100 text-green-700' },
   { name: 'Ocean Mist', bg: 'from-sky-400 to-cyan-700', text: 'text-cyan-600', hoverBg: 'hover:bg-cyan-700', activeBg: 'bg-cyan-600', badgeBg: 'bg-cyan-50 border-cyan-100 text-cyan-700' },
+  { name: 'Soft Aqua', bg: 'from-cyan-500 via-sky-500 to-teal-600', text: 'text-sky-700', hoverBg: 'hover:bg-sky-600', activeBg: 'bg-sky-600', badgeBg: 'bg-sky-50 border-sky-100 text-sky-700' },
+  { name: 'Midnight Luxe', bg: 'from-slate-900 via-sky-950 to-slate-800', text: 'text-slate-100', hoverBg: 'hover:bg-slate-800', activeBg: 'bg-slate-800', badgeBg: 'bg-slate-100 border-slate-200 text-slate-800' },
 ];
 
 // Comprehensive shop configuration for 15+ business types
 const SHOP_CONFIGS = {
-  grocery:     { name: 'Daily Harvest Grocery',     hero: 'Fresh groceries delivered fast',            heroSub: 'Premium local produce and everyday essentials at your doorstep.',     theme: 0 },
+  grocery:     { name: 'Daily Harvest Grocery',     hero: 'Fresh groceries delivered fast',            heroSub: 'Premium local produce and everyday essentials at your doorstep.',     theme: 2 },
   bakery:      { name: 'The Sweet Oven Bakery',      hero: 'Freshly baked happiness daily',             heroSub: 'Artisan breads, pastries, and custom cakes made with love every morning.', theme: 3 },
-  cafe:        { name: 'Aroma Coffee & Brews',       hero: 'Rich aromas, warm feelings',               heroSub: 'Specialty coffees, teas, and snacks in a cozy welcoming space.',          theme: 7 },
+  cafe:        { name: 'Aroma Coffee & Brews',       hero: 'Rich aromas, warm feelings',               heroSub: 'Specialty coffees, teas, and snacks in a cozy welcoming space.',          theme: 2 },
   clothing:    { name: 'Urban Thread Boutique',      hero: 'Elevate your daily style',                 heroSub: 'Curated fashion collections that blend comfort with modern trends.',      theme: 2 },
   restaurant:  { name: 'Spice Garden Restaurant',   hero: 'Every bite tells a story',                 heroSub: 'Authentic flavors crafted from family recipes passed down for generations.', theme: 7 },
   pharmacy:    { name: 'MedCare Pharmacy',           hero: 'Your health, our priority',                heroSub: 'Trusted medicines, health products, and expert pharmacist guidance.',     theme: 1 },
@@ -59,7 +61,12 @@ const SHOP_CONFIGS = {
   sports:      { name: 'ActiveZone Sports Store',    hero: 'Gear up for greatness',                   heroSub: 'Top-quality sports equipment, fitness gear, and activewear.',           theme: 1 },
 };
 
-const getShopConfig = (type) => SHOP_CONFIGS[type] || SHOP_CONFIGS.grocery;
+const DEFAULT_THEME_INDEX = COLOR_THEMES.findIndex((theme) => theme.name === 'Midnight Luxe');
+
+const getShopConfig = (type) => {
+  const config = SHOP_CONFIGS[type] || SHOP_CONFIGS.grocery;
+  return { ...config, theme: DEFAULT_THEME_INDEX };
+};
 
 const TEMPLATE_PRESETS = [
   { name: 'Fresh Market', type: 'grocery', description: 'Bright catalog layout for shops and daily essentials.' },
@@ -67,6 +74,19 @@ const TEMPLATE_PRESETS = [
   { name: 'Studio Showcase', type: 'clothing', description: 'Image-led layout for fashion, jewelry, and creative brands.' },
   { name: 'Clean Service', type: 'pharmacy', description: 'Clear, trust-focused layout for services and specialist stores.' }
 ];
+
+function FeatureToggle({ checked, onChange, title, description }) {
+  return (
+    <label className={`website-feature-toggle ${checked ? 'is-enabled' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />
+      <span className="website-feature-toggle-copy">
+        <span className="website-feature-toggle-title">{title}</span>
+        <span className="website-feature-toggle-description">{description}</span>
+      </span>
+      <span className="website-feature-toggle-status">{checked ? 'On site' : 'Off'}</span>
+    </label>
+  );
+}
 
 export default function WebsiteBuilder({ 
   initialType, 
@@ -98,6 +118,24 @@ export default function WebsiteBuilder({
   const [isPublishing, setIsPublishing] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
   const [themeAnimation, setThemeAnimation] = useState('');
+  const hasUnsavedEdits = React.useRef(false);
+
+  const updateTextField = setter => event => {
+    hasUnsavedEdits.current = true;
+    setIsPublished(false);
+    setter(event.target.value);
+  };
+
+  const updateFeature = (feature, enabled) => {
+    hasUnsavedEdits.current = true;
+    setIsPublished(false);
+    setFeatures(previous => ({ ...previous, [feature]: enabled }));
+  };
+
+  const updateFeatureContent = (setter, feature) => event => {
+    updateTextField(setter)(event);
+    setFeatures(previous => previous[feature] ? previous : { ...previous, [feature]: true });
+  };
 
   const selectTheme = theme => {
     setSelectedTheme(theme);
@@ -107,7 +145,7 @@ export default function WebsiteBuilder({
   };
 
   React.useEffect(() => {
-    if (!websiteConfig) return;
+    if (!websiteConfig || hasUnsavedEdits.current) return;
     setStoreName(websiteConfig.storeName || storeName);
     setHeroTitle(websiteConfig.heroTitle || heroTitle);
     setHeroSubtitle(websiteConfig.heroSubtitle || heroSubtitle);
@@ -161,7 +199,7 @@ export default function WebsiteBuilder({
   const handleProductChange = (index, field, value) => {
     const nextProducts = editableProducts.map((product, productIndex) => (
       productIndex === index
-        ? { ...product, [field]: field === 'price' || field === 'stock' ? Number(value) || 0 : value }
+        ? { ...product, [field]: field === 'price' || field === 'stock' ? Math.round(Number(value)) || 0 : value }
         : product
     ));
     setEditableProducts(nextProducts);
@@ -268,27 +306,28 @@ export default function WebsiteBuilder({
     setTimeout(() => {
       setIsPublishing(false);
       setIsPublished(true);
+      hasUnsavedEdits.current = false;
       onSaveWebsite(getWebsiteConfig());
     }, 1500);
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] border border-slate-200 rounded-2xl bg-slate-50 overflow-hidden shadow-sm">
+    <div className="website-builder flex flex-col h-[calc(100vh-6rem)] border border-slate-200 rounded-2xl bg-slate-50 overflow-hidden shadow-sm">
       
       {/* Builder Top Bar */}
-      <div className="bg-white border-b border-slate-250 px-4 py-3 flex items-center justify-between">
+      <div className="website-builder-header bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <button 
             onClick={onBackToDashboard}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-750 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
             <h1 className="text-sm font-bold text-slate-800 flex items-center">
               <span>AI Website Builder</span>
-              <span className="ml-2 inline-flex items-center space-x-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold text-indigo-750 border border-indigo-100">
-                <Sparkles className="h-2.5 w-2.5 text-indigo-550" />
+              <span className="ml-2 inline-flex items-center space-x-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold text-indigo-700 border border-indigo-100">
+                <Sparkles className="h-2.5 w-2.5 text-indigo-500" />
                 <span>Jen Generated</span>
               </span>
             </h1>
@@ -301,13 +340,13 @@ export default function WebsiteBuilder({
           <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
             <button 
               onClick={() => setPreviewDevice('desktop')}
-              className={`p-1.5 rounded-md ${previewDevice === 'desktop' ? 'bg-white shadow-xs text-indigo-600' : 'text-slate-405 hover:text-slate-600'}`}
+              className={`p-1.5 rounded-md ${previewDevice === 'desktop' ? 'bg-white shadow-xs text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
               <Monitor className="h-4 w-4" />
             </button>
             <button 
               onClick={() => setPreviewDevice('mobile')}
-              className={`p-1.5 rounded-md ${previewDevice === 'mobile' ? 'bg-white shadow-xs text-indigo-600' : 'text-slate-405 hover:text-slate-600'}`}
+              className={`p-1.5 rounded-md ${previewDevice === 'mobile' ? 'bg-white shadow-xs text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
               <Smartphone className="h-4 w-4" />
             </button>
@@ -342,7 +381,7 @@ export default function WebsiteBuilder({
       <div className="flex-1 flex overflow-hidden">
         
         {/* Editor Sidebar (Left Panel) */}
-        <div className="w-80 border-r border-slate-200 bg-white flex flex-col justify-between">
+        <div className="website-builder-editor w-80 border-r border-slate-200 bg-white flex flex-col justify-between">
           
           <div className="flex-1 overflow-y-auto">
             {/* Sidebar Navigation */}
@@ -388,10 +427,10 @@ export default function WebsiteBuilder({
                         <button
                           key={template.name}
                           onClick={() => applyTemplate(template)}
-                          className="border border-slate-200 rounded-xl p-2.5 text-left hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors"
+                          className="builder-template-card border rounded-xl p-2.5 text-left transition-colors"
                         >
-                          <span className="block text-xs font-bold text-slate-700">{template.name}</span>
-                          <span className="block text-[9px] leading-tight text-slate-400 mt-1">{template.description}</span>
+                          <span className="builder-template-name block text-xs font-bold">{template.name}</span>
+                          <span className="builder-template-description block text-[9px] leading-tight mt-1">{template.description}</span>
                         </button>
                       ))}
                     </div>
@@ -411,7 +450,7 @@ export default function WebsiteBuilder({
                         >
                           <div className="flex items-center space-x-2.5">
                             <span className={`h-4.5 w-4.5 rounded-full bg-gradient-to-r ${theme.bg} border shadow-xs transition-transform duration-300 ${selectedTheme.name === theme.name ? 'scale-125' : ''}`}></span>
-                            <span className="text-xs font-semibold text-slate-700">{theme.name}</span>
+                            <span className="builder-theme-name text-xs font-semibold">{theme.name}</span>
                           </div>
                           {selectedTheme.name === theme.name && <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse"></span>}
                         </button>
@@ -429,7 +468,7 @@ export default function WebsiteBuilder({
                     <input
                       type="text"
                       value={storeName}
-                      onChange={(e) => setStoreName(e.target.value)}
+                      onChange={updateTextField(setStoreName)}
                       className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
                     />
                   </div>
@@ -439,7 +478,7 @@ export default function WebsiteBuilder({
                     <input
                       type="text"
                       value={heroTitle}
-                      onChange={(e) => setHeroTitle(e.target.value)}
+                      onChange={updateTextField(setHeroTitle)}
                       className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
                     />
                   </div>
@@ -449,36 +488,36 @@ export default function WebsiteBuilder({
                     <textarea
                       rows={3}
                       value={heroSubtitle}
-                      onChange={(e) => setHeroSubtitle(e.target.value)}
+                      onChange={updateTextField(setHeroSubtitle)}
                       className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 resize-none"
                     />
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Story Heading</label>
-                    <input type="text" value={storyTitle} onChange={(e) => setStoryTitle(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+                    <input type="text" value={storyTitle} onChange={updateTextField(setStoryTitle)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Story Text</label>
-                    <textarea rows={4} value={storyText} onChange={(e) => setStoryText(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 resize-none" />
+                    <textarea rows={4} value={storyText} onChange={updateTextField(setStoryText)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 resize-none" />
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Customer Benefits</label>
                     {benefits.map((benefit, index) => (
-                      <input key={index} type="text" value={benefit} onChange={(e) => setBenefits(prev => prev.map((item, itemIndex) => itemIndex === index ? e.target.value : item))} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+                      <input key={index} type="text" value={benefit} onChange={event => { hasUnsavedEdits.current = true; setBenefits(prev => prev.map((item, itemIndex) => itemIndex === index ? event.target.value : item)); }} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
                     ))}
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Call To Action Heading</label>
-                    <input type="text" value={ctaTitle} onChange={(e) => setCtaTitle(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+                    <input type="text" value={ctaTitle} onChange={updateTextField(setCtaTitle)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Call To Action Text</label>
-                    <textarea rows={2} value={ctaText} onChange={(e) => setCtaText(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 resize-none" />
+                    <textarea rows={2} value={ctaText} onChange={updateTextField(setCtaText)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 resize-none" />
                   </div>
                 </div>
               )}
@@ -487,29 +526,23 @@ export default function WebsiteBuilder({
               {activeTab === 'features' && (
                 <div className="space-y-4">
                   <div className="border-b border-slate-100 pb-2">
-                    <h3 className="text-xs font-bold text-slate-750 uppercase">Add Extra Features</h3>
-                    <p className="text-[10px] text-slate-400">Enhance your generated website with interactive sections.</p>
+                    <h3 className="text-xs font-bold text-slate-700 uppercase">Add Extra Features</h3>
+                    <p className="text-[10px] text-slate-400">Feature toggles control the preview. All content edited below appears on your storefront after you publish.</p>
                   </div>
 
                   {/* Feature 1: Promo Banner */}
                   <div className="space-y-2">
-                    <label className="flex items-start space-x-3 cursor-pointer p-1">
-                      <input 
-                        type="checkbox" 
-                        checked={features.promoBanner} 
-                        onChange={(e) => setFeatures(prev => ({ ...prev, promoBanner: e.target.checked }))}
-                        className="mt-0.5 rounded text-indigo-650 focus:ring-indigo-500 h-4 w-4 border-slate-300"
-                      />
-                      <div>
-                        <span className="text-xs font-semibold text-slate-750">Promo Announcement Banner</span>
-                        <p className="text-[10px] text-slate-405">Displays a thin announcement banner above the header.</p>
-                      </div>
-                    </label>
+                    <FeatureToggle
+                      checked={features.promoBanner}
+                      onChange={enabled => updateFeature('promoBanner', enabled)}
+                      title="Promo Announcement Banner"
+                      description="Displays a thin announcement banner above the header."
+                    />
                     {features.promoBanner && (
                       <input 
                         type="text" 
                         value={promoText} 
-                        onChange={(e) => setPromoText(e.target.value)}
+                        onChange={updateTextField(setPromoText)}
                         placeholder="Banner text..."
                         className="w-full border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
                       />
@@ -517,76 +550,44 @@ export default function WebsiteBuilder({
                   </div>
 
                   {/* Feature 2: Customer Testimonials */}
-                  <div className="space-y-1">
-                    <label className="flex items-start space-x-3 cursor-pointer p-1">
-                      <input 
-                        type="checkbox" 
-                        checked={features.testimonials} 
-                        onChange={(e) => setFeatures(prev => ({ ...prev, testimonials: e.target.checked }))}
-                        className="mt-0.5 rounded text-indigo-650 focus:ring-indigo-500 h-4 w-4 border-slate-300"
-                      />
-                      <div>
-                        <span className="text-xs font-semibold text-slate-750">Customer Testimonials</span>
-                        <p className="text-[10px] text-slate-405">Adds a styled customer reviews grid section.</p>
-                      </div>
-                    </label>
-                  </div>
+                  <FeatureToggle
+                    checked={features.testimonials}
+                    onChange={enabled => updateFeature('testimonials', enabled)}
+                    title="Customer Testimonials"
+                    description="Adds a styled customer reviews grid section."
+                  />
 
                   {/* Feature 3: Business Hours */}
-                  <div className="space-y-1">
-                    <label className="flex items-start space-x-3 cursor-pointer p-1">
-                      <input 
-                        type="checkbox" 
-                        checked={features.businessHours} 
-                        onChange={(e) => setFeatures(prev => ({ ...prev, businessHours: e.target.checked }))}
-                        className="mt-0.5 rounded text-indigo-650 focus:ring-indigo-500 h-4 w-4 border-slate-300"
-                      />
-                      <div>
-                        <span className="text-xs font-semibold text-slate-750">Store Hours & Contact Info</span>
-                        <p className="text-[10px] text-slate-405">Displays business hours and contact cards.</p>
-                      </div>
-                    </label>
-                  </div>
+                  <FeatureToggle
+                    checked={features.businessHours}
+                    onChange={enabled => updateFeature('businessHours', enabled)}
+                    title="Store Hours & Contact Info"
+                    description="Displays business hours and contact cards."
+                  />
 
                   {/* Feature 4: Newsletter Signup */}
-                  <div className="space-y-1">
-                    <label className="flex items-start space-x-3 cursor-pointer p-1">
-                      <input 
-                        type="checkbox" 
-                        checked={features.newsletter} 
-                        onChange={(e) => setFeatures(prev => ({ ...prev, newsletter: e.target.checked }))}
-                        className="mt-0.5 rounded text-indigo-650 focus:ring-indigo-500 h-4 w-4 border-slate-300"
-                      />
-                      <div>
-                        <span className="text-xs font-semibold text-slate-750">Newsletter Signup Form</span>
-                        <p className="text-[10px] text-slate-405">Adds an interactive subscription banner.</p>
-                      </div>
-                    </label>
-                  </div>
+                  <FeatureToggle
+                    checked={features.newsletter}
+                    onChange={enabled => updateFeature('newsletter', enabled)}
+                    title="Newsletter Signup Form"
+                    description="Adds an interactive subscription banner."
+                  />
 
                   {/* Feature 5: Live Chat Widget */}
-                  <div className="space-y-1">
-                    <label className="flex items-start space-x-3 cursor-pointer p-1">
-                      <input 
-                        type="checkbox" 
-                        checked={features.liveChat} 
-                        onChange={(e) => setFeatures(prev => ({ ...prev, liveChat: e.target.checked }))}
-                        className="mt-0.5 rounded text-indigo-650 focus:ring-indigo-500 h-4 w-4 border-slate-300"
-                      />
-                      <div>
-                        <span className="text-xs font-semibold text-slate-750">Live Chat Simulator</span>
-                        <p className="text-[10px] text-slate-405">Adds an interactive floating chat bubble to preview.</p>
-                      </div>
-                    </label>
-                  </div>
+                  <FeatureToggle
+                    checked={features.liveChat}
+                    onChange={enabled => updateFeature('liveChat', enabled)}
+                    title="Live Chat Simulator"
+                    description="Adds an interactive floating chat bubble to preview."
+                  />
 
                   <div className="space-y-2 border-t border-slate-100 pt-3">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Edit Feature Content</label>
-                    <input type="text" value={storeHours} onChange={(e) => setStoreHours(e.target.value)} placeholder="Store hours" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
-                    <input type="text" value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder="Store address" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
-                    <input type="text" value={storePhone} onChange={(e) => setStorePhone(e.target.value)} placeholder="Phone number" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
-                    <input type="text" value={newsletterText} onChange={(e) => setNewsletterText(e.target.value)} placeholder="Newsletter description" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
-                    <textarea value={testimonialText} onChange={(e) => setTestimonialText(e.target.value)} placeholder="Testimonial text" rows={2} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500 resize-none" />
+                    <input type="text" value={storeHours} onChange={updateFeatureContent(setStoreHours, 'businessHours')} placeholder="Store hours" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
+                    <input type="text" value={storeAddress} onChange={updateFeatureContent(setStoreAddress, 'businessHours')} placeholder="Store address" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
+                    <input type="text" value={storePhone} onChange={updateFeatureContent(setStorePhone, 'businessHours')} placeholder="Phone number" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
+                    <input type="text" value={newsletterText} onChange={updateFeatureContent(setNewsletterText, 'newsletter')} placeholder="Newsletter description" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500" />
+                    <textarea value={testimonialText} onChange={updateFeatureContent(setTestimonialText, 'testimonials')} placeholder="Testimonial text" rows={2} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-[10px] focus:outline-none focus:border-indigo-500 resize-none" />
                   </div>
                 </div>
               )}
@@ -594,7 +595,7 @@ export default function WebsiteBuilder({
               {activeTab === 'products' && (
                 <div className="space-y-3">
                   <div>
-                    <h3 className="text-xs font-bold text-slate-750 uppercase">{t('editProducts')}</h3>
+                    <h3 className="text-xs font-bold text-slate-700 uppercase">{t('editProducts')}</h3>
                     <p className="text-[10px] text-slate-400 mt-1">{language === 'ta' ? 'மாற்றங்கள் customer catalog மற்றும் website preview-ல் உடனே update ஆகும்.' : 'Changes update the customer ordering catalog and this website preview.'}</p>
                   </div>
                   <button type="button" onClick={handleAddProduct} className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-indigo-700">
@@ -620,7 +621,7 @@ export default function WebsiteBuilder({
                         <input
                           type="number"
                           min="0"
-                          step="0.01"
+                          step="1"
                           value={product.price}
                           onChange={(e) => handleProductChange(index, 'price', e.target.value)}
                           className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
@@ -669,18 +670,18 @@ export default function WebsiteBuilder({
             {/* Embedded Browser Header bar */}
             <div className="bg-slate-50 px-4 py-2 border-b border-slate-100 flex items-center space-x-2 text-[10px] text-slate-400 select-none">
               <div className="flex space-x-1.5">
-                <span className="h-2 w-2 rounded-full bg-rose-455 bg-rose-400/80"></span>
-                <span className="h-2 w-2 rounded-full bg-amber-455 bg-amber-400/80"></span>
-                <span className="h-2 w-2 rounded-full bg-emerald-455 bg-emerald-400/80"></span>
+                <span className="h-2 w-2 rounded-full bg-rose-400/80"></span>
+                <span className="h-2 w-2 rounded-full bg-amber-400/80"></span>
+                <span className="h-2 w-2 rounded-full bg-emerald-400/80"></span>
               </div>
               <div className="flex-1 bg-white border border-slate-200 rounded px-2 py-0.5 text-center truncate font-mono text-[9px]">
                 {storefrontUrl}
               </div>
-              <ExternalLink className="h-3 w-3 text-slate-350" />
+              <ExternalLink className="h-3 w-3 text-slate-400" />
             </div>
 
             {/* Live Web Content Render */}
-            <div className={`flex-1 overflow-y-auto font-sans ${themeAnimation}`}>
+            <div className={`website-builder-preview flex-1 overflow-y-auto font-sans ${themeAnimation}`}>
               
               {/* Promo Announcement Banner */}
               {features.promoBanner && (
@@ -797,7 +798,7 @@ export default function WebsiteBuilder({
                     <p className="text-[10px] text-slate-500">{newsletterText}</p>
                   </div>
                   {isSubscribed ? (
-                    <div className="max-w-xs mx-auto flex items-center justify-center space-x-1.5 bg-emerald-50 border border-emerald-250 text-emerald-700 px-3.5 py-1.5 rounded-xl text-[10px] font-bold animate-pulse-slow">
+                    <div className="max-w-xs mx-auto flex items-center justify-center space-x-1.5 bg-emerald-50 border border-emerald-100 text-emerald-700 px-3.5 py-1.5 rounded-xl text-[10px] font-bold animate-pulse-slow">
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Subscribed successfully!</span>
                     </div>
@@ -830,7 +831,7 @@ export default function WebsiteBuilder({
               <div className="border-t border-slate-150 px-6 py-8 bg-white text-center space-y-4">
                 <div className="max-w-sm mx-auto space-y-1">
                   <h3 className="text-xs font-extrabold text-slate-800 flex items-center justify-center space-x-1">
-                    <QrCode className="h-4 w-4 text-slate-550" />
+                    <QrCode className="h-4 w-4 text-slate-500" />
                     <span>Scan to Shop on the Go</span>
                   </h3>
                   <p className="text-[9.5px] text-slate-400 font-medium">Open your mobile camera to scan this code and view our live storefront on your phone!</p>
@@ -847,7 +848,7 @@ export default function WebsiteBuilder({
                     }}
                     className="h-28 w-28 mx-auto cursor-pointer bg-white p-1 rounded"
                   />
-                  <div className="mt-2 text-[8.5px] font-mono text-slate-450 tracking-tight break-all max-w-[150px] mx-auto leading-normal">
+                  <div className="mt-2 text-[8.5px] font-mono text-slate-500 tracking-tight break-all max-w-[150px] mx-auto leading-normal">
                     {storefrontUrl}
                   </div>
                 </div>
@@ -866,7 +867,7 @@ export default function WebsiteBuilder({
                       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(storefrontUrl)}`;
                       window.open(qrUrl, '_blank');
                     }}
-                    className="text-[9.5px] font-bold text-slate-550 hover:text-indigo-650 flex items-center space-x-1 border border-slate-200 hover:border-indigo-200 bg-slate-50 hover:bg-indigo-50/20 px-2.5 py-1 rounded-lg transition-all"
+                    className="text-[9.5px] font-bold text-slate-500 hover:text-indigo-600 flex items-center space-x-1 border border-slate-200 hover:border-indigo-200 bg-slate-50 hover:bg-indigo-50/20 px-2.5 py-1 rounded-lg transition-all"
                   >
                     <span>Download QR Code Image</span>
                     <ExternalLink className="h-3 w-3" />
@@ -890,7 +891,7 @@ export default function WebsiteBuilder({
                     {/* Chat Header */}
                     <div className={`px-3 py-1.5 text-white flex items-center justify-between text-[10px] font-bold bg-gradient-to-r ${selectedTheme.bg}`}>
                       <div className="flex items-center space-x-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-450 animate-pulse"></span>
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span>{storeName} Support</span>
                       </div>
                       <button 
@@ -908,7 +909,7 @@ export default function WebsiteBuilder({
                           <div className={`max-w-[85%] px-2 py-1 rounded-lg shadow-2xs ${
                             msg.sender === 'user' 
                               ? `${selectedTheme.activeBg} text-white rounded-br-none` 
-                              : 'bg-white text-slate-705 border border-slate-100 rounded-bl-none'
+                              : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none'
                           }`}>
                             <p className="leading-relaxed whitespace-pre-line">{msg.text}</p>
                           </div>

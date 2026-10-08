@@ -232,7 +232,7 @@ export default function MenuAppGenerator({
     const items = [...extractedData.items];
     items[index] = {
       ...items[index],
-      [field]: field === 'price' || field === 'stock' ? parseFloat(value) || 0 : value
+      [field]: field === 'price' || field === 'stock' ? Math.round(Number(value)) || 0 : value
     };
     setExtractedData({
       ...extractedData,
@@ -469,7 +469,7 @@ export default function MenuAppGenerator({
                       <td className="px-4 py-2.5 whitespace-nowrap w-24">
                         <input
                           type="number"
-                          step="0.01"
+                          step="1"
                           value={item.price}
                           onChange={(e) => handleUpdateItem(idx, 'price', e.target.value)}
                           className="border border-slate-200 rounded px-2 py-1 text-xs w-full focus:outline-none focus:border-indigo-500"

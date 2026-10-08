@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { formatINR } from '../utils/currency';
+import { getProductImagePlaceholder } from '../utils/productImage';
 import { translate } from '../i18n';
 import { apiUrl } from '../utils/api';
 import ThemeToggle from './ThemeToggle';
@@ -15,7 +16,11 @@ import {
   ArrowLeft, 
   CheckCircle,
   LogOut,
-  CreditCard
+  CreditCard,
+  Clock,
+  MapPin,
+  Phone,
+  Mail
 } from 'lucide-react';
 
 export default function CustomerStorefront({ 
@@ -41,6 +46,31 @@ export default function CustomerStorefront({
     ...(websiteConfig?.selectedTheme || {})
   };
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [generatedImages, setGeneratedImages] = useState({});
+
+    useEffect(() => {
+      let cancelled = false;
+      const missingProducts = products.filter(product => !product.image && !generatedImages[product.id]);
+      Promise.all(missingProducts.map(async product => {
+        try {
+          const response = await fetch(apiUrl('/api/generate-product-image'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: product.name, category: product.category })
+          });
+          if (!response.ok) return null;
+          const data = await response.json();
+          return data.image ? [product.id, data.image] : null;
+        } catch {
+          return null;
+        }
+      })).then(results => {
+        if (cancelled) return;
+        const images = Object.fromEntries(results.filter(Boolean));
+        if (Object.keys(images).length) setGeneratedImages(previous => ({ ...previous, ...images }));
+      });
+      return () => { cancelled = true; };
+    }, [products]);
   const [authMode, setAuthMode] = useState(null); // 'login' or 'register'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,6 +86,29 @@ export default function CustomerStorefront({
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [lastPlacedOrderId, setLastPlacedOrderId] = useState('');
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [isNewsletterSubscribed, setIsNewsletterSubscribed] = useState(false);
+
+  useEffect(() => {
+    if (!authMode && !isCartOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [authMode, isCartOpen]);
+
+  useEffect(() => {
+    if (!authMode && !isCartOpen) return undefined;
+    const closeOverlay = event => {
+      if (event.key !== 'Escape') return;
+      if (authMode) setAuthMode(null);
+      else setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', closeOverlay);
+    return () => window.removeEventListener('keydown', closeOverlay);
+  }, [authMode, isCartOpen]);
+
   // Extract unique categories
   const categories = ['All', ...new Set(products.map(p => p.category))];
 
@@ -119,6 +172,7 @@ export default function CustomerStorefront({
     e.preventDefault();
     if (cart.length === 0) return;
     if (!isLoggedIn) {
+      setIsCartOpen(false);
       setAuthMode('login');
       setAuthError('Sign in or create a customer account before placing an order.');
       return;
@@ -184,12 +238,12 @@ export default function CustomerStorefront({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 storefront-shell animate-page-enter">
+    <div className="min-h-screen bg-slate-50 storefront-shell">
       
       {/* Store Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 px-4 py-3 shadow-sm">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-3">
+        <div className="storefront-header-inner max-w-6xl mx-auto flex items-center justify-between">
+          <div className="storefront-header-brand flex items-center space-x-3">
             <button 
               onClick={onBackToDashboard}
               className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
@@ -198,12 +252,12 @@ export default function CustomerStorefront({
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-base font-bold text-slate-800 tracking-tight">{storeName || "AI Generated Storefront"}</h1>
+              <h1 className="storefront-store-name text-base font-bold text-slate-800 tracking-tight">{storeName || "AI Generated Storefront"}</h1>
                 <span className="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-1.5 py-0.5 rounded border border-indigo-100/50">{t('customerView')}</span>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="storefront-header-actions flex items-center space-x-2">
             {onLanguageChange && (
               <div className="flex">
                 <button type="button" onClick={() => onLanguageChange('en')} className={`rounded-l-lg border px-2 py-1.5 text-[10px] font-bold ${language === 'en' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 text-slate-500'}`}>EN</button>
@@ -231,7 +285,7 @@ export default function CustomerStorefront({
             ) : (
               <button 
                 onClick={() => setAuthMode('login')}
-                className="flex items-center space-x-1 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-xl transition-all border border-indigo-100"
+                className="storefront-login-button flex items-center space-x-1 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-xl transition-all border border-indigo-100"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span>{t('customerLogin')}</span>
@@ -240,7 +294,7 @@ export default function CustomerStorefront({
 
             <button 
               onClick={() => setIsCartOpen(true)}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white shadow-sm hover:shadow transition-all`}
+              className={`storefront-cart-button relative flex h-10 w-10 items-center justify-center rounded-xl ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white shadow-sm hover:shadow transition-all`}
             >
               <CartIcon className="h-5 w-5" />
               {cart.length > 0 && (
@@ -255,12 +309,10 @@ export default function CustomerStorefront({
 
       {/* Main Catalog View */}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {publicMode && (
-          websiteConfig?.features?.promoBanner && (
-            <div className={`mb-6 rounded-xl bg-gradient-to-r ${publicTheme.bg} px-4 py-3 text-center text-xs font-bold text-white`}>
-              {websiteConfig.promoText}
-            </div>
-          )
+        {websiteConfig && (
+          <div className={`mb-6 rounded-xl bg-gradient-to-r ${publicTheme.bg} px-4 py-3 text-center text-xs font-bold text-white`}>
+            {websiteConfig.promoText}
+          </div>
         )}
 
         {publicMode && (
@@ -331,23 +383,30 @@ export default function CustomerStorefront({
             <p className="text-sm font-semibold">No items found matching the filter.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 stagger-children">
-            {filteredProducts.map((product) => (
+          <div className="product-pin-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
+            {filteredProducts.map((product, productIndex) => (
               <div 
                 key={product.id} 
-                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between motion-card"
+                className={`product-pin-card product-pin-card-${productIndex % 6} flex flex-col justify-between motion-card`}
               >
+                <span className="product-pin" aria-hidden="true" />
                 <div>
-                  {/* Mock Product image placeholder */}
-                  <h3 className="min-h-12 flex items-center justify-center text-center text-base font-bold text-slate-800">{product.name}</h3>
+                  <div className="flex items-start justify-between gap-3 pr-8">
+                    <div>
+                      <span className="product-pin-number">{String(productIndex + 1).padStart(2, '0')}</span>
+                      <p className="product-pin-category">{product.category}</p>
+                    </div>
+                    <div className="product-pin-icon"><ShoppingBag className="h-4 w-4" /></div>
+                  </div>
+                  <h3 className="mt-5 min-h-12 text-lg font-black leading-tight text-slate-900">{product.name}</h3>
                 </div>
                 
-                <div className="flex items-center justify-between mt-4">
-                  <span className="text-base font-extrabold text-slate-900">{formatINR(product.price)}</span>
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-black/10 pt-3">
+                  <span className="text-base font-black text-slate-900">{formatINR(product.price)}</span>
                   <button
                     onClick={() => handleAddToCart(product)}
                     disabled={product.stock <= 0}
-                    className={`${publicTheme.activeBg} ${publicTheme.hoverBg} text-white rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 flex items-center space-x-1 transition-colors`}
+                    className={`product-add-button ${publicTheme.activeBg} ${publicTheme.hoverBg} text-white rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 flex items-center space-x-1 transition-colors`}
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t('add')}</span>
@@ -364,6 +423,77 @@ export default function CustomerStorefront({
             <h3 className="text-2xl font-black">{websiteConfig?.ctaTitle || 'Ready to discover your new favourites?'}</h3>
             <p className="mx-auto mt-2 max-w-xl text-sm text-white/80">{websiteConfig?.ctaText || 'Explore the store and place your order today.'}</p>
             <a href="#store-products" className={`mt-5 inline-flex rounded-xl bg-white px-4 py-2.5 text-xs font-bold ${publicTheme.text}`}>Shop now</a>
+          </section>
+        )}
+
+        {websiteConfig && (
+          <section className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-8">
+            <div className="text-center">
+              <h3 className="text-lg font-bold text-slate-800">What Our Customers Say</h3>
+              <p className="mt-1 text-sm text-slate-500">Hear directly from our customers</p>
+            </div>
+            <blockquote className="mx-auto mt-5 max-w-2xl rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+              <div className="text-amber-400" aria-label="5 out of 5 stars">★★★★★</div>
+              <p className="mt-2 text-sm italic leading-6 text-slate-600">"{websiteConfig.testimonialText || 'Fresh products, quick service, and a lovely shopping experience.'}"</p>
+              <cite className="mt-3 block text-xs font-semibold not-italic text-slate-500">— Store customer</cite>
+            </blockquote>
+          </section>
+        )}
+
+        {websiteConfig && (
+          <section className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-8">
+            <div className="text-center">
+              <h3 className="text-lg font-bold text-slate-800">Store Location &amp; Hours</h3>
+              <p className="mt-1 text-sm text-slate-500">Drop by and visit us or get in touch</p>
+            </div>
+            <div className="mx-auto mt-5 grid max-w-3xl gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-slate-700"><Clock className="h-4 w-4 text-slate-400" /> Store Hours</h4>
+                <p className="mt-3 text-sm text-slate-600">{websiteConfig.storeHours || 'Monday - Sunday: 8:00 AM - 9:00 PM'}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h4 className="text-sm font-bold text-slate-700">Contact Info</h4>
+                <div className="mt-3 space-y-2 text-sm text-slate-600">
+                  <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />{websiteConfig.storeAddress || '123 Market Road, Your City'}</p>
+                  <a className="flex items-center gap-2 hover:text-slate-900" href={`tel:${websiteConfig.storePhone || '+91 98765 43210'}`}><Phone className="h-4 w-4 shrink-0 text-slate-400" />{websiteConfig.storePhone || '+91 98765 43210'}</a>
+                  <a className="flex items-center gap-2 hover:text-slate-900" href={`mailto:hello@${storeName.toLowerCase().replace(/\s+/g, '')}.com`}><Mail className="h-4 w-4 shrink-0 text-slate-400" />hello@{storeName.toLowerCase().replace(/\s+/g, '')}.com</a>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {websiteConfig && (
+          <section className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-8 text-center">
+            <div className="mx-auto max-w-md">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">Stay Updated</h3>
+              <p className="mt-2 text-sm text-slate-600">{websiteConfig.newsletterText || 'Get new arrivals, restock alerts, and special offers in your inbox.'}</p>
+            </div>
+            {isNewsletterSubscribed ? (
+              <p className="mx-auto mt-4 max-w-xs rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">Subscribed successfully!</p>
+            ) : (
+              <div className="mx-auto mt-4 flex max-w-md gap-2">
+                <input
+                  type="email"
+                  value={newsletterEmail}
+                  onChange={event => setNewsletterEmail(event.target.value)}
+                  placeholder="Enter your email"
+                  aria-label="Email address for newsletter"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newsletterEmail.trim()) return;
+                    setIsNewsletterSubscribed(true);
+                    setNewsletterEmail('');
+                  }}
+                  className={`rounded-xl px-4 py-2 text-sm font-bold text-white ${publicTheme.activeBg} ${publicTheme.hoverBg}`}
+                >
+                  Subscribe
+                </button>
+              </div>
+            )}
           </section>
         )}
       </main>
@@ -478,11 +608,13 @@ export default function CustomerStorefront({
 
       {/* Dynamic Login Modal */}
       {authMode !== null && !isLoggedIn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-2xl w-full max-w-sm relative">
+        <div className="storefront-overlay bg-slate-900/45 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) setAuthMode(null); }}>
+          <div className="storefront-auth-dialog bg-white border border-slate-100 rounded-2xl p-6 shadow-2xl w-full max-w-sm relative" role="dialog" aria-modal="true" aria-labelledby="customer-auth-title">
             <button 
+              type="button"
               onClick={() => setAuthMode(null)} 
               className="absolute right-4 top-4 text-slate-400 hover:text-slate-600"
+              aria-label="Close sign in"
             >
               <X className="h-5 w-5" />
             </button>
@@ -491,7 +623,7 @@ export default function CustomerStorefront({
               <div className="h-10 w-10 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-2">
                 <User className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-extrabold text-slate-800">
+              <h2 id="customer-auth-title" className="text-base font-extrabold text-slate-800">
                 {authMode === 'login' ? 'Customer Sign In' : 'Create Customer Account'}
               </h2>
               <p className="text-[10px] text-slate-400 mt-0.5">AI-Generated Portal for Store Users</p>
